@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Chat IA Premium</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@300;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .nav-panel {
+            width: 300px;
+            background: linear-gradient(135deg, #8A2BE2 0%, #00FFFF 100%);
+            padding: 40px 30px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: 0 0 50px rgba(138, 43, 226, 0.3);
+        }
+
+        .nav-panel h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            color: #ffffff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-menu li {
+            margin-bottom: 20px;
+        }
+
+        .nav-menu a {
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 15px 20px;
+            border-radius: 15px;
+            display: block;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(10px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .content-panel {
+            flex: 1;
+            margin-left: 300px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .hero h2 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 48px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #FF4500, #00FFFF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(255, 69, 0, 0.5);
+        }
+
+        .hero p {
+            font-size: 20px;
+            color: #b8c5d6;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #8A2BE2, #00FFFF, #FF4500);
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .card h3 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #ffffff;
+        }
+
+        .card p {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #b8c5d6;
+        }
+
+        .card .icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .chat-section {
+            margin-top: 30px;
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+        }
+
+        #chat {
+            flex: 1;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            max-width: 80%;
+        }
+
+        .user {
+            background: linear-gradient(135deg, #8A2BE2, #00FFFF);
+            color: #ffffff;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .bot {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        #form {
+            display: flex;
+            gap: 15px;
+        }
+
+        #message {
+            flex: 1;
+            padding: 15px 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        #message::placeholder {
+            color: #b8c5d6;
+        }
+
+        #message:focus {
+            outline: none;
+            border-color: #00FFFF;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        #send {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #FF4500, #8A2BE2);
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 69, 0, 0.3);
+        }
+
+        #send:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .actions {
+            margin-top: 15px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        #reset {
+            padding: 10px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #reset:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .nav-panel {
+                position: static;
+                width: 100%;
+                height: auto;
+                padding: 20px;
+            }
+            .content-panel {
+                margin-left: 0;
+                padding: 20px;
+            }
+            .hero h2 {
+                font-size: 36px;
+            }
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .chat-section {
+                height: 400px;
+            }
+            .message {
+                max-width: 100%;
+            }
+            #form {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <aside class="nav-panel">
+            <h1>Nexus IA</h1>
+            <ul class="nav-menu">
+                <li><a href="#home">Início</a></li>
+                <li><a href="#features">Recursos</a></li>
+                <li><a href="#about">Sobre</a></li>
+                <li><a href="#contact">Contato</a></li>
+            </ul>
+        </aside>
+        <main class="content-panel">
+            <section class="hero">
+                <h2>Bem-vindo ao Futuro</h2>
+                <p>Experimente tecnologia de IA de ponta com nosso dashboard premium. Explore conversas inteligentes, análises avançadas e integrações perfeitas.</p>
+            </section>
+            <section class="chat-section">
+                <div id="chat">
+                    <div class="message bot">
+                        <span class="label">Assistente</span>
+                        Olá. Faça uma pergunta sobre o material TXT carregado.
+                    </div>
+                </div>
+                <form id="form">
+                    <input id="message" type="text" placeholder="Digite sua pergunta..." autocomplete="off" />
+                    <button id="send" type="submit">Enviar</button>
+                </form>
+                <div class="actions">
+                    <button id="reset" type="button">Limpar Histórico</button>
+                </div>
+            </section>
+            <div class="grid">
+                <div class="card">
+                    <span class="icon">🤖</span>
+                    <h3>Chat Alimentado por IA</h3>
+                    <p>Participe de conversas inteligentes com nossos modelos avançados de IA. Obtenha respostas instantâneas, compreensão contextual e interações personalizadas.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">📊</span>
+                    <h3>Análise de Dados</h3>
+                    <p>Transforme seus dados em insights acionáveis. Nossa plataforma oferece análises em tempo real, modelagem preditiva e ferramentas abrangentes de relatórios.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">🔗</span>
+                    <h3>Integração Perfeita</h3>
+                    <p>Conecte-se com suas ferramentas e serviços favoritos. Nossa abordagem orientada por API garante integração suave com fluxos de trabalho e sistemas existentes.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">🛡️</span>
+                    <h3>Segurança Empresarial</h3>
+                    <p>Fique tranquilo com segurança de nível bancário. Criptografia de ponta a ponta, padrões de conformidade e controles de acesso avançados protegem seus dados.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">⚡</span>
+                    <h3>Velocidade Relâmpago</h3>
+                    <p>Experimente velocidade e desempenho incomparáveis. Nossa infraestrutura otimizada garante tempos de resposta sub-segundo e 99,9% de disponibilidade.</p>
+                </div>
+                <div class="card">
+                    <span class="icon">🎨</span>
+                    <h3>UI Personalizável</h3>
+                    <p>Adapte a interface às suas necessidades. Escolha entre vários temas, layouts e opções de personalização para criar seu espaço de trabalho perfeito.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        const form = document.getElementById("form");
+        const input = document.getElementById("message");
+        const chat = document.getElementById("chat");
+        const sendButton = document.getElementById("send");
+        const resetButton = document.getElementById("reset");
+
+        function addMessage(type, text) {
+            const div = document.createElement("div");
+            div.className = `message ${type}`;
+            const label = document.createElement("span");
+            label.className = "label";
+            label.textContent = type === "user" ? "Você" : "Assistente";
+            const content = document.createElement("div");
+            content.innerHTML = marked.parse(text);
+            div.appendChild(label);
+            div.appendChild(content);
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const message = input.value.trim();
+            if (!message) {
+                return;
+            }
+            addMessage("user", message);
+            input.value = "";
+            sendButton.disabled = true;
+            sendButton.textContent = "Enviando...";
+            try {
+                const response = await fetch("/api/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({ message }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    addMessage("bot", data.error || "Erro ao processar a resposta.");
+                    return;
+                }
+                addMessage("bot", data.answer);
+            } catch (error) {
+                addMessage("bot", "Erro de conexão com o servidor.");
+            } finally {
+                sendButton.disabled = false;
+                sendButton.textContent = "Send";
+                input.focus();
+            }
+        });
+
+        resetButton.addEventListener("click", async () => {
+            await fetch("/api/reset", {
+                method: "POST",
+            });
+            chat.innerHTML = "";
+            addMessage("bot", "Histórico limpo. Faça uma nova pergunta sobre o material TXT.");
+        });
+    </script>
+</body>
+</html>
