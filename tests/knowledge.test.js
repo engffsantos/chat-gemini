@@ -162,3 +162,9 @@ test("CSV rejeita valores não textuais e tamanho acima da fronteira de entrada"
 test("CSV escapa barras invertidas antes de separadores", () => {
   assert.equal(csvToText("a,b\nfoo\\|bar,2"), "a: foo\\\\\\|bar; b: 2");
 });
+
+test("CSV limita amplificação na repetição de cabeçalhos por linha", () => {
+  const header = "a".repeat(1024);
+  const csv = header + "\n" + "x\n".repeat(1024);
+  assert.throws(() => csvToText(csv), /excede/i);
+});

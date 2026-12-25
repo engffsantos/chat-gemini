@@ -53,12 +53,18 @@ export function csvToText(content, maxBytes = 128 * 1024) {
   let row = [];
   let cell = "";
   let inQuotes = false;
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
+  let offset = 0;
+  let skipNext = false;
+  for (const ch of chars) {
+    const next = chars[++offset];
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
     if (inQuotes) {
-      if (ch === '"' && chars[i + 1] === '"') {
+      if (ch === '"' && next === '"') {
         cell += '"';
-        i++;
+        skipNext = true;
       } else if (ch === '"') inQuotes = false;
       else cell += ch;
     } else if (ch === '"') inQuotes = true;
@@ -86,9 +92,17 @@ export function csvToText(content, maxBytes = 128 * 1024) {
     return /^[=+\-@\t\r]/.test(text.trimStart()) ? `'${text}` : text;
   };
   if (!data.length) return header.map((h) => safe(h.trim())).join(" | ");
-  return data
-    .map((r) => header.map((h, i) => `${safe(h.trim())}: ${safe((r[i] ?? "").trim())}`).join("; "))
-    .join("\n");
+  const labels = header.map((h) => safe(h.trim()));
+  const lines = [];
+  let outputBytes = 0;
+  for (const r of data) {
+    const line = labels.map((label, i) => `${label}: ${safe((r[i] ?? "").trim())}`).join("; ");
+    outputBytes += Buffer.byteLength(line, "utf-8") + 1;
+    if (outputBytes > maxBytes * 4)
+      throw fail("DOCUMENT_TOO_LARGE", "Texto extraído do CSV excede o limite de expansão.");
+    lines.push(line);
+  }
+  return lines.join("\n");
 }
 
 export function extractText(format, content, maxBytes) {

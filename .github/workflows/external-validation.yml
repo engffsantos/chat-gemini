@@ -129,4 +129,15 @@ jobs:
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:4174/health >/dev/null
-          docker run --rm --network host ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:4174 -m 1 -T 5
+          # Não ignora regras nem reduz severidade. Guarda o relatório e
+          # aceita apenas duas observações informativas já reproduzidas.
+          zapdir="$RUNNER_TEMP/chat-gemini-zap"
+          mkdir -p "$zapdir"
+          chmod 0777 "$zapdir"
+          set +e
+          docker run --rm --network host -v "$zapdir:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:4174 -m 1 -T 5 -J report.json | tee "$zapdir/baseline.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [[ "$result" != 0 && "$result" != 2 ]]; then exit "$result"; fi
+          test -s "$zapdir/report.json"
+          node scripts/security/triage-zap.mjs "$zapdir/report.json" "$zapdir/baseline.log"
