@@ -1,4 +1,12 @@
-banana 10
-limão 20
-tomate 30000
-pão do zé 304
+Base de conhecimento demonstrativa (dados sintéticos, sem valor real).
+Formato esperado: texto livre em UTF-8; um fato por linha ajuda o assistente.
+Fonte: exemplo criado para o repositório chat-gemini.
+
+Catálogo fictício da Loja Exemplo:
+- Item A (código A-001): preço 10 unidades monetárias fictícias.
+- Item B (código B-002): preço 20 unidades monetárias fictícias.
+- Horário fictício de atendimento: segunda a sexta, das 9h às 17h.
+- Prazo fictício de troca: 7 dias corridos com nota.
+
+Perguntas que esta base responde: preço do Item A, preço do Item B,
+horário de atendimento e prazo de troca.
