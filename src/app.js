@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit as expressRateLimit } from "express-rate-limit";
 import path from "node:path";
 import crypto from "node:crypto";
 import { ContextService } from "./services/context.js";
@@ -161,6 +162,7 @@ export function createApp(config, overrides = {}) {
       "Cache-Control": "no-store",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
       "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
       "Cross-Origin-Resource-Policy": "same-origin",
     });
     if (config.cookieSecure)
@@ -195,6 +197,17 @@ export function createApp(config, overrides = {}) {
     }
     next();
   });
+  // Limite global antes do parser; controles mais estritos por rota abaixo.
+  // O Express não confia em X-Forwarded-For por padrão.
+  app.use(
+    expressRateLimit({
+      windowMs: 60_000,
+      limit: 600,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      handler: (_req, res) => fail(res, 429, "RATE", "Muitas requisições. Aguarde um minuto."),
+    }),
+  );
   app.use(express.json({ limit: "256kb" }));
 
   const getSession = (req, res, { create = false } = {}) => {
@@ -749,7 +762,7 @@ export function createApp(config, overrides = {}) {
       ...(error?.findings ? { findings: error.findings } : {}),
     });
   };
-  app.get("/api/knowledge", requireSession, (req, res) => {
+  app.get("/api/knowledge", rateLimit("knowledge-read", 60), requireSession, (req, res) => {
     try {
       knowledge.syncSeed(context.load().documents);
     } catch {
@@ -825,7 +838,7 @@ export function createApp(config, overrides = {}) {
       res.json(knowledge.verifyCitation(principalOf(req.session), req.body?.citation));
     },
   );
-  app.get("/api/knowledge/audit", requireSession, (req, res) => {
+  app.get("/api/knowledge/audit", rateLimit("knowledge-audit", 60), requireSession, (req, res) => {
     try {
       return res.json({ events: knowledge.auditLog(principalOf(req.session)) });
     } catch (error) {
@@ -862,10 +875,10 @@ export function createApp(config, overrides = {}) {
   });
 
   // Vendor: somente os dois arquivos usados, não o diretório inteiro.
-  app.get("/vendor/marked/marked.umd.js", (_req, res) =>
+  app.get("/vendor/marked/marked.umd.js", rateLimit("vendor-marked", 120), (_req, res) =>
     res.sendFile(path.join(config.rootDir, "node_modules/marked/lib/marked.umd.js")),
   );
-  app.get("/vendor/dompurify/purify.min.js", (_req, res) =>
+  app.get("/vendor/dompurify/purify.min.js", rateLimit("vendor-dompurify", 120), (_req, res) =>
     res.sendFile(path.join(config.rootDir, "node_modules/dompurify/dist/purify.min.js")),
   );
   app.use(express.static(path.join(config.rootDir, "public")));

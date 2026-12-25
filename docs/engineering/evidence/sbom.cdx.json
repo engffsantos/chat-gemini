@@ -27,7 +27,7 @@
     "properties": [
       {
         "name": "chat-gemini:package-lock-sha256",
-        "value": "49178cffcf07946e884c16d9b4782211c671f5368d2424e733c118e1e9137dcb"
+        "value": "d6e7aaa2676442e370b4fe4e0b585903a703720cba62eb9937139183ba37b90b"
       }
     ]
   },
@@ -2762,6 +2762,37 @@
     },
     {
       "type": "library",
+      "bom-ref": "node_modules/express-rate-limit",
+      "name": "express-rate-limit",
+      "version": "8.7.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "74984e115abae69906743bccd6cc3fc3c15b6530becef6df2b9dec5bfef05cb9c868dc3aa7d943f51e63cfced3d5703238aaf153c2020e589b5bd56f959f69e1"
+        }
+      ],
+      "purl": "pkg:npm/express-rate-limit@8.7.6",
+      "properties": [
+        {
+          "name": "chat-gemini:dev",
+          "value": "false"
+        },
+        {
+          "name": "chat-gemini:resolved",
+          "value": "https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.6.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "node_modules/extend",
       "name": "extend",
       "version": "3.0.2",
@@ -3780,6 +3811,37 @@
         {
           "name": "chat-gemini:resolved",
           "value": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/ip-address",
+      "name": "ip-address",
+      "version": "10.7.8",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fbc1672823288dca37f196883de5c7dedb86bcfba019ebbdaa7df4e3bff2b2df26ef07dde01f47e2b5d38bdac3de1453210a98123f0401e6b43290474749ba2e"
+        }
+      ],
+      "purl": "pkg:npm/ip-address@10.7.8",
+      "properties": [
+        {
+          "name": "chat-gemini:dev",
+          "value": "false"
+        },
+        {
+          "name": "chat-gemini:resolved",
+          "value": "https://registry.npmjs.org/ip-address/-/ip-address-10.7.8.tgz"
         }
       ]
     },
@@ -6740,6 +6802,7 @@
         "node_modules/dotenv",
         "node_modules/eslint",
         "node_modules/express",
+        "node_modules/express-rate-limit",
         "node_modules/jsdom",
         "node_modules/marked",
         "node_modules/prettier"
@@ -7263,6 +7326,13 @@
       ]
     },
     {
+      "ref": "node_modules/express-rate-limit",
+      "dependsOn": [
+        "node_modules/debug",
+        "node_modules/ip-address"
+      ]
+    },
+    {
       "ref": "node_modules/extend",
       "dependsOn": []
     },
@@ -7461,6 +7531,10 @@
     },
     {
       "ref": "node_modules/inherits",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/ip-address",
       "dependsOn": []
     },
     {

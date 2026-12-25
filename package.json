@@ -4,6 +4,7 @@
     "dompurify": "3.5.2",
     "dotenv": "17.4.2",
     "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
     "marked": "18.4.4"
   },
   "description": "Chat local simples com Gemini API e contexto em arquivo",

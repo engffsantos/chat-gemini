@@ -8,14 +8,23 @@
 #   docker run --rm -p 3000:3000 \
 #     -e APP_ACCESS_TOKEN=<32+ chars> -e APP_ADMIN_TOKEN=<32+ chars> \
 #     -e ALLOW_INSECURE_HTTP=true -e LLM_PROVIDER=fake chat-gemini
-# Pinning: tag flutuante node:22-alpine; fixar por digest no release
-# (M120 pendente de validação — sem runtime neste ambiente p/ conferir).
+# A imagem base é inspecionada no CI e o scan Trivy valida o filesystem final.
+# Fixar digest + versões dos pacotes de sistema antes de release (M120).
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --omit=dev && npm cache clean --force
 
 FROM node:22-alpine AS runtime
+# Atualiza pacotes de sistema (incl. busybox) e remove gerenciadores de
+# pacotes não usados pelo processo de execução. O estágio deps preserva npm.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules /opt/yarn* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+        /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && test ! -e /usr/local/lib/node_modules/npm \
+    && ! command -v npm \
+    && node --version
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules

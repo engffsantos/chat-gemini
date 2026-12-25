@@ -237,3 +237,41 @@ test("revisão: flood anônimo não expulsa sessão autenticada", async (t) => {
   });
   assert.equal(chat.status, 200);
 });
+
+test("limita leituras caras de catálogo e auditoria por IP", async (t) => {
+  const { server, base } = await start();
+  t.after(() => server.close());
+  const s = await session(base);
+  for (const route of ["/api/knowledge", "/api/knowledge/audit"]) {
+    for (let i = 0; i < 60; i++) {
+      const response = await fetch(base + route, { headers: { cookie: s.cookie } });
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+    }
+    const denied = await fetch(base + route, { headers: { cookie: s.cookie } });
+    assert.equal(denied.status, 429, route);
+    assert.equal((await denied.json()).code, "RATE");
+  }
+});
+
+test("limita rotas de arquivos vendor sem exigir autenticação", async (t) => {
+  const { server, base } = await start();
+  t.after(() => server.close());
+  for (const route of ["/vendor/marked/marked.umd.js", "/vendor/dompurify/purify.min.js"]) {
+    for (let i = 0; i < 120; i++) {
+      const response = await fetch(base + route);
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+    }
+    const denied = await fetch(base + route);
+    assert.equal(denied.status, 429, route);
+  }
+});
+
+test("isolamento de recursos cross-origin mantém cache privado bloqueado", async (t) => {
+  const { server, base } = await start();
+  t.after(() => server.close());
+  const response = await fetch(base);
+  assert.equal(response.headers.get("cross-origin-embedder-policy"), "require-corp");
+  assert.match(response.headers.get("cache-control"), /no-store/);
+});

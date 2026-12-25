@@ -45,15 +45,18 @@ export function validateDocumentContent(format, content, maxBytes = 128 * 1024) 
 
 // CSV -> texto indexável "coluna: valor" por linha (sem executar fórmulas:
 // células iniciadas por =,+,-,@ são prefixadas com apóstrofo, anti CSV-injection).
-export function csvToText(content) {
+export function csvToText(content, maxBytes = 128 * 1024) {
+  validateDocumentContent("csv", content, maxBytes);
+  // Só strings validadas e limitadas chegam ao parser; não iterar length de objeto.
+  const chars = Array.from(content);
   const rows = [];
   let row = [];
   let cell = "";
   let inQuotes = false;
-  for (let i = 0; i < content.length; i++) {
-    const ch = content[i];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     if (inQuotes) {
-      if (ch === '"' && content[i + 1] === '"') {
+      if (ch === '"' && chars[i + 1] === '"') {
         cell += '"';
         i++;
       } else if (ch === '"') inQuotes = false;
@@ -79,7 +82,7 @@ export function csvToText(content) {
   // Header também é neutralizado (B2): fórmula no cabeçalho e '|' que
   // forjaria separador de colunas no texto indexável/citado.
   const safe = (v) => {
-    const text = String(v).replace(/\|/g, "\\|");
+    const text = String(v).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
     return /^[=+\-@\t\r]/.test(text.trimStart()) ? `'${text}` : text;
   };
   if (!data.length) return header.map((h) => safe(h.trim())).join(" | ");
@@ -88,8 +91,8 @@ export function csvToText(content) {
     .join("\n");
 }
 
-export function extractText(format, content) {
-  if (format === "csv") return csvToText(content);
+export function extractText(format, content, maxBytes) {
+  if (format === "csv") return csvToText(content, maxBytes);
   return content; // txt/md: texto puro; MD nunca é renderizado como HTML da fonte
 }
 
@@ -224,7 +227,7 @@ export class KnowledgeCatalog {
       version: 1,
       sha256: hash,
       content,
-      text: extractText(format, content),
+      text: extractText(format, content, this.maxBytes),
       ingestedBy: actor.id,
       ingestedAt: new Date(this.now()).toISOString(),
       source,

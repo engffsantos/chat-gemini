@@ -153,3 +153,12 @@ test("W7 API: ingestão, listagem autorizada, citação na resposta e exclusão"
   const after = await (await fetch(`${baseUrl}/api/knowledge`, { headers })).json();
   assert.ok(!after.documents.some((d) => d.id === "extra"));
 });
+
+test("CSV rejeita valores não textuais e tamanho acima da fronteira de entrada", () => {
+  assert.throws(() => csvToText({ length: 3, 0: "x" }), /inválido/i);
+  assert.throws(() => csvToText("a".repeat(128 * 1024 + 1)), /excede/i);
+});
+
+test("CSV escapa barras invertidas antes de separadores", () => {
+  assert.equal(csvToText("a,b\nfoo\\|bar,2"), "a: foo\\\\\\|bar; b: 2");
+});
