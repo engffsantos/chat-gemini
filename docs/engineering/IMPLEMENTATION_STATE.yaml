@@ -1,0 +1,54 @@
+# Estado da missão de implementação do chat-gemini (atualizar a cada wave).
+mission: implementacao-integral-chat-gemini
+baseline_main: 65f93f2127435cf596f5dae86c623c0688355d5c
+docs_reference: a254d640f7975f7d4e2eef66b723ad83a77795c2 # PR #2, docs/engineering-roadmap-v2
+integration_branch: feat/engineering-roadmap-v2-implementation
+remote_push: pending_grouped_approval # nada enviado ao GitHub nesta etapa
+constraints:
+  budget: zero
+  real_ai_calls: forbidden
+  real_credentials_in_tests: forbidden
+  deploy: forbidden
+  merge_to_main: forbidden_without_explicit_authorization
+current_wave: W11_review_fixes_local_partial_gates
+gates:
+  G0: PARTIAL # baseline ok; SCA 403 no registry; browser pendente
+  G1: PARTIAL # sanitizacao/CSP/sem CDN; E2E browser pendente
+  G2: PARTIAL # npm ci/lint/test locais; CI remoto e protecao main pendentes
+  G3: PARTIAL # sessoes/ACL locais; persistencia e OIDC pendentes
+  G4a: PARTIAL # gateway completo local; ledger em memoria, usage real pendente
+  G4: PARTIAL # evals fake 300/300; avaliacao real nao autorizada
+  G5: PARTIAL # dockerfile/runbook; build/scan nao executados
+  G6: NOT_APPROVED # sem deploy, sem validacao externa, D1-D10 abertas
+  G7a: PARTIAL # W7 catalogo/ACL/citacoes locais; sem persistencia/OIDC
+  G7b: PARTIAL # W8 BM25 com benchmark sintetico; sem corpus/modelo real
+  G7c: PARTIAL # W9 agentes versionados em memoria
+  G7d: PARTIAL # W10 UX/streaming; sem E2E browser/axe
+  G7: PARTIAL # W11 adaptadores desabilitados, contrato mock; sem chamada real
+requirements:
+  total: 122
+  verified_complete: 13
+  implemented_unverified: 88
+  pending: 21
+  source: docs/engineering/traceability.json
+tests:
+  command: npm test
+  result: 58/58
+  coverage_line_percent: 92.69
+  coverage_branch_percent: 79.04
+blocked:
+  - id: M35
+    reason: "npm audit retornou 403 policy_denied neste ambiente; SCA completa pendente"
+decisions_pending: # defaults seguros locais em FINAL_ENGINEERING_REPORT.md
+  - D1_publico_alvo_e_elegibilidade
+  - D2_modelo_ga_e_orcamento_real
+  - D3_identidade_oidc_ou_login_local
+  - D4_dados_retencao_privacidade
+  - D5_runtime_e_dependencias
+  - D6_hospedagem_slo
+  - D7_metas_evals_producao
+  - D8_expansao_rag_multiagente_provedores
+  - D9_protecao_main_ci_scanners
+  - D10_advisories_e_browser
+next_action: "revisao das correcoes W7-W11 pelo pai; push agrupado somente apos aprovacao; validacao externa (browser/CI/SCA/provedor real) pendente"
+last_updated: "2026-12-25"
