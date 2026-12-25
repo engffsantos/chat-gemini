@@ -17,7 +17,7 @@ npm start
 # abra http://127.0.0.1:3000
 ```
 
-Sem chave de API, o servidor usa um provedor **fake determinístico** que
+Por padrão (mesmo com chave presente no ambiente, sem opt-in explícito) o servidor usa um provedor **fake determinístico** que
 responde a partir do contexto local — nenhuma chamada externa é feita.
 Experimente: “Qual o preço do Item A?” (base demonstrativa sintética).
 
@@ -25,8 +25,10 @@ Experimente: “Qual o preço do Item A?” (base demonstrativa sintética).
 
 ```bash
 cp .env.example .env
-# edite .env: LLM_PROVIDER=gemini, GEMINI_API_KEY, GEMINI_MODEL (modelo GA
-# explícito), MAX_TOKENS_PER_DAY maior que zero (orçamento diário de tokens)
+# edite .env: LLM_PROVIDER=gemini, ENABLE_REAL_PROVIDERS=true, GEMINI_API_KEY,
+# GEMINI_MODEL (modelo GA explícito), ALLOWED_MODELS com esse modelo e
+# MAX_TOKENS_PER_DAY maior que zero (orçamento diário de tokens).
+# Só a chave presente não ativa nada: sem LLM_PROVIDER o padrão é fake.
 npm start
 ```
 
@@ -46,13 +48,13 @@ compartilhado/multiusuário sem OIDC é recusado na configuração.
 
 ## Scripts
 
-| Script | Função |
-|---|---|
-| `npm start` | sobe o servidor |
-| `npm test` | testes automatizados (fake, sem rede de IA) |
-| `npm run lint` | ESLint |
-| `npm run format` / `format:check` | Prettier |
-| `npm run validate:traceability` | valida a matriz M1–M122 |
+| Script                            | Função                                      |
+| --------------------------------- | ------------------------------------------- |
+| `npm start`                       | sobe o servidor                             |
+| `npm test`                        | testes automatizados (fake, sem rede de IA) |
+| `npm run lint`                    | ESLint                                      |
+| `npm run format` / `format:check` | Prettier                                    |
+| `npm run validate:traceability`   | valida a matriz M1–M122                     |
 
 ## Estrutura
 

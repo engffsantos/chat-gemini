@@ -66,4 +66,6 @@ export function trimHistory(history, maxChars = 12_000) {
   return kept;
 }
 
-export const estimateTokens = (text) => Math.ceil(String(text).length / 4);
+// R6: estimativa conservadora (chars/3): chars/4 subestima PT/código e
+// furava o orçamento. Continua estimativa — usage real corrige o ledger.
+export const estimateTokens = (text) => Math.ceil(String(text).length / 3);

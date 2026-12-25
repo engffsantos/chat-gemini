@@ -8,28 +8,10 @@
   </head>
   <body>
     <a class="skip-link" href="#message">Pular para a pergunta</a>
+    <!-- Ordem do DOM: conteúdo principal primeiro (h1 antes dos h2 da barra
+         lateral; no celular o chat vem antes das conversas). No desktop a
+         grade recoloca a barra lateral à esquerda via CSS. -->
     <div class="layout">
-      <aside class="sidebar" aria-label="Conversas e dados">
-        <h2>Conversas</h2>
-        <button id="new-conversation" type="button">Nova conversa</button>
-        <p id="conversations-empty" class="muted">Nenhuma conversa ainda.</p>
-        <ul id="conversations" class="conversations"></ul>
-        <section aria-label="Consumo" class="panel">
-          <h2>Consumo</h2>
-          <p id="usage" class="muted">Carregando consumo…</p>
-        </section>
-        <section aria-label="Seus dados" class="panel">
-          <h2>Seus dados</h2>
-          <div class="stack">
-            <button id="export" type="button">Exportar minhas conversas</button>
-            <button id="delete-data" type="button" class="danger">Excluir meus dados</button>
-          </div>
-          <p class="muted">
-            Dados ficam só nesta sessão local e expiram com ela. Sem promessas de disponibilidade ou
-            criptografia de ponta a ponta.
-          </p>
-        </section>
-      </aside>
       <main class="container">
         <header class="hero">
           <h1>Chat-Gemini</h1>
@@ -47,8 +29,10 @@
           </form>
         </header>
         <div id="error" class="error" role="alert" hidden></div>
-        <section class="chat-section" aria-label="Conversa">
-          <div id="chat" aria-live="polite" aria-label="Mensagens da conversa">
+        <p id="action-status" class="visually-hidden" role="status"></p>
+        <section class="chat-section" aria-labelledby="chat-heading">
+          <h2 id="chat-heading" class="visually-hidden">Conversa</h2>
+          <div id="chat" role="log" aria-live="polite" aria-label="Mensagens da conversa">
             <p id="chat-empty" class="muted">
               Nenhuma mensagem ainda. Faça uma pergunta sobre o material carregado.
             </p>
@@ -72,20 +56,21 @@
             <button id="reset" type="button">Limpar histórico</button>
           </div>
         </section>
-        <section class="grid" aria-label="Como funciona">
+        <section class="grid" aria-labelledby="how-heading">
+          <h2 id="how-heading" class="visually-hidden">Como funciona</h2>
           <article class="card">
-            <h2>Base rastreável</h2>
+            <h3>Base rastreável</h3>
             <p>Documentos têm hash, versão e controle de acesso; respostas citam o trecho usado.</p>
           </article>
           <article class="card">
-            <h2>Modo fake sem custo</h2>
+            <h3>Modo fake sem custo</h3>
             <p>
               Sem chave de API, o servidor responde com um provedor simulado determinístico, útil
               para testes e aulas.
             </p>
           </article>
           <article class="card">
-            <h2>Limites conhecidos</h2>
+            <h3>Limites conhecidos</h3>
             <p>
               Uso local/privado; não envie dados pessoais ou confidenciais para provedores externos
               sem avaliação prévia.
@@ -93,6 +78,27 @@
           </article>
         </section>
       </main>
+      <aside class="sidebar" aria-label="Conversas e dados">
+        <h2>Conversas</h2>
+        <button id="new-conversation" type="button">Nova conversa</button>
+        <p id="conversations-empty" class="muted">Nenhuma conversa ainda.</p>
+        <ul id="conversations" class="conversations"></ul>
+        <section aria-label="Consumo" class="panel">
+          <h2>Consumo</h2>
+          <p id="usage" class="muted">Carregando consumo…</p>
+        </section>
+        <section aria-label="Seus dados" class="panel">
+          <h2>Seus dados</h2>
+          <div class="stack">
+            <button id="export" type="button">Exportar minhas conversas</button>
+            <button id="delete-data" type="button" class="danger">Excluir meus dados</button>
+          </div>
+          <p class="muted">
+            Dados ficam só nesta sessão local e expiram com ela. Sem promessas de disponibilidade ou
+            criptografia de ponta a ponta.
+          </p>
+        </section>
+      </aside>
     </div>
     <script src="/vendor/marked/marked.umd.js"></script>
     <script src="/vendor/dompurify/purify.min.js"></script>

@@ -27,10 +27,10 @@ export function parseAgentConfig(text) {
     outputSchema: null,
     promptTemplate: raw.trim(),
   };
-  const match = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/); // R20: aceita CRLF
   if (!match) return cfg;
   cfg.promptTemplate = match[2].trim();
-  for (const line of match[1].split("\n")) {
+  for (const line of match[1].split(/\r?\n/)) {
     const idx = line.indexOf(":");
     if (idx < 0) continue;
     const key = line.slice(0, idx).trim();
@@ -307,6 +307,26 @@ export class AgentRegistry {
     return this.#public(id);
   }
 
+  // R11: remove agentes (exceto o default de agente.txt) cuja versão ativa
+  // foi publicada pelo principal. Configuração do operador não é apagada.
+  deleteByActor(actor) {
+    let deleted = 0;
+    for (const [id, entry] of [...this.agents]) {
+      if (id === "default") continue;
+      const active = entry.versions.find((v) => v.version === entry.activeVersion);
+      if (active?.publishedBy !== actor?.id) continue;
+      this.agents.delete(id);
+      deleted += 1;
+      this.#audit({
+        at: new Date(this.now()).toISOString(),
+        actor: actor.id,
+        action: "delete_my_data",
+        agentId: id,
+      });
+    }
+    return { deletedAgents: deleted };
+  }
+
   getActive(id = "default") {
     const entry = this.agents.get(id);
     if (!entry) return null;
@@ -349,6 +369,33 @@ export function validateAgainstSchema(value, schema, path = "$") {
   const errors = [];
   if (!schema || typeof schema !== "object") return errors;
   if (schema.enum && !schema.enum.includes(value)) errors.push(`${path}: fora do enum permitido`);
+  // R20: pattern/min/max e tamanhos do subconjunto de schema são aplicados,
+  // não ignorados silenciosamente.
+  if (typeof value === "string") {
+    if (schema.pattern) {
+      try {
+        if (!new RegExp(schema.pattern).test(value)) errors.push(`${path}: fora do pattern`);
+      } catch {
+        errors.push(`${path}: pattern inválido no schema`);
+      }
+    }
+    if (Number.isInteger(schema.minLength) && value.length < schema.minLength)
+      errors.push(`${path}: abaixo de minLength`);
+    if (Number.isInteger(schema.maxLength) && value.length > schema.maxLength)
+      errors.push(`${path}: acima de maxLength`);
+  }
+  if (typeof value === "number") {
+    if (typeof schema.minimum === "number" && value < schema.minimum)
+      errors.push(`${path}: abaixo do minimum`);
+    if (typeof schema.maximum === "number" && value > schema.maximum)
+      errors.push(`${path}: acima do maximum`);
+  }
+  if (Array.isArray(value)) {
+    if (Number.isInteger(schema.minItems) && value.length < schema.minItems)
+      errors.push(`${path}: abaixo de minItems`);
+    if (Number.isInteger(schema.maxItems) && value.length > schema.maxItems)
+      errors.push(`${path}: acima de maxItems`);
+  }
   const type = schema.type;
   if (type === "object") {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {

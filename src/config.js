@@ -4,12 +4,12 @@ import { fileURLToPath } from "node:url";
 export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
 
-function intEnv(env, name, fallback, { min = 0 } = {}) {
+function intEnv(env, name, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value < min)
-    throw new Error(`Configuração inválida: ${name} deve ser inteiro >= ${min}.`);
+  if (!Number.isInteger(value) || value < min || value > max)
+    throw new Error(`Configuração inválida: ${name} deve ser inteiro entre ${min} e ${max} (R18).`);
   return value;
 }
 
@@ -22,7 +22,10 @@ function validateRagStrategy(raw) {
 
 export function loadConfig(env = process.env) {
   const apiKey = env.GEMINI_API_KEY?.trim() || null;
-  const provider = (env.LLM_PROVIDER?.trim() || (apiKey ? "gemini" : "fake")).toLowerCase();
+  // R1: presença de chave NUNCA seleciona provedor real (env herdada de
+  // preview/CI não muda a intenção do operador). Sem LLM_PROVIDER explícito
+  // o padrão é fake, mesmo com GEMINI_API_KEY presente.
+  const provider = (env.LLM_PROVIDER?.trim() || "fake").toLowerCase();
   if (!["fake", "gemini", "openai", "anthropic", "ollama"].includes(provider))
     throw new Error(
       "Configuração inválida: LLM_PROVIDER deve ser fake, gemini, openai, anthropic ou ollama.",
@@ -30,7 +33,7 @@ export function loadConfig(env = process.env) {
   // W11: provedores novos desabilitados por padrão, fail-closed (D2 aberto).
   const enableRealProviders = env.ENABLE_REAL_PROVIDERS === "true";
   const enableOllama = env.ENABLE_OLLAMA === "true";
-  if (["openai", "anthropic"].includes(provider) && !enableRealProviders)
+  if (["gemini", "openai", "anthropic"].includes(provider) && !enableRealProviders)
     throw new Error(
       `${provider} exige ENABLE_REAL_PROVIDERS=true explícito (desabilitado por padrão).`,
     );
@@ -51,10 +54,19 @@ export function loadConfig(env = process.env) {
   for (const name of fallbackProviders) {
     if (!["fake", "gemini", "openai", "anthropic", "ollama"].includes(name))
       throw new Error(`FALLBACK_PROVIDERS contém provedor desconhecido: ${name}`);
-    if (["openai", "anthropic"].includes(name) && !enableRealProviders)
+    if (["gemini", "openai", "anthropic"].includes(name) && !enableRealProviders)
       throw new Error("Fallback real exige ENABLE_REAL_PROVIDERS=true.");
     if (name === "ollama" && !enableOllama)
       throw new Error("Fallback ollama exige ENABLE_OLLAMA=true.");
+    // R1: fallback real sem chave/modelo falha na config, não na 1ª chamada.
+    if (name === "gemini" && (!apiKey || !env.GEMINI_MODEL?.trim()))
+      throw new Error("Fallback gemini exige GEMINI_API_KEY e GEMINI_MODEL.");
+    if (name === "openai" && (!env.OPENAI_API_KEY?.trim() || !env.OPENAI_MODEL?.trim()))
+      throw new Error("Fallback openai exige OPENAI_API_KEY e OPENAI_MODEL.");
+    if (name === "anthropic" && (!env.ANTHROPIC_API_KEY?.trim() || !env.ANTHROPIC_MODEL?.trim()))
+      throw new Error("Fallback anthropic exige ANTHROPIC_API_KEY e ANTHROPIC_MODEL.");
+    if (name === "ollama" && !env.OLLAMA_MODEL?.trim())
+      throw new Error("Fallback ollama exige OLLAMA_MODEL.");
   }
   const model = env.GEMINI_MODEL?.trim() || null;
   if (provider === "gemini") {
@@ -63,8 +75,10 @@ export function loadConfig(env = process.env) {
       throw new Error(
         "GEMINI_MODEL é obrigatório com LLM_PROVIDER=gemini (modelo GA explícito, sem default preview).",
       );
-    if (/preview/i.test(model) && env.ALLOW_PREVIEW_MODEL !== "true")
-      throw new Error("Modelo preview exige ALLOW_PREVIEW_MODEL=true (opt-in explícito).");
+    // R1: ALLOW_PREVIEW_MODEL removido (era código morto: catálogo bloqueava
+    // sempre). Preview/descontinuado é bloqueado sem opt-in; use modelo GA.
+    if (/preview|deprecated/i.test(model))
+      throw new Error("Modelo preview/descontinuado bloqueado; configure um modelo GA explícito.");
   }
   const host = env.HOST?.trim() || "127.0.0.1";
   const accessToken = env.APP_ACCESS_TOKEN?.trim() || null;
@@ -103,7 +117,7 @@ export function loadConfig(env = process.env) {
     rootDir: ROOT_DIR,
     contextDir: env.CONTEXT_DIR ? path.resolve(env.CONTEXT_DIR) : path.join(ROOT_DIR, "context"),
     host,
-    port: intEnv(env, "PORT", 3000, { min: 0 }),
+    port: intEnv(env, "PORT", 3000, { min: 0, max: 65535 }),
     provider,
     apiKey,
     model,
@@ -113,17 +127,25 @@ export function loadConfig(env = process.env) {
     cookieSecure: env.COOKIE_SECURE === "true",
     allowedHosts: (env.ALLOWED_HOSTS ?? "")
       .split(",")
-      .map((h) => h.trim())
+      .map((h) =>
+        h
+          .trim()
+          .toLowerCase()
+          .replace(/^\[|\]$/g, ""),
+      )
       .filter(Boolean),
-    sessionTtlMs: intEnv(env, "SESSION_TTL_MS", 30 * 60 * 1000, { min: 1000 }),
-    maxSessions: intEnv(env, "MAX_SESSIONS", 100, { min: 1 }),
-    maxMessageChars: intEnv(env, "MAX_MESSAGE_CHARS", 4000, { min: 1 }),
-    maxContextBytes: intEnv(env, "MAX_CONTEXT_BYTES", 64 * 1024, { min: 1 }),
-    maxOutputTokens: intEnv(env, "MAX_OUTPUT_TOKENS", 1024, { min: 1 }),
-    maxTokensPerDay: intEnv(env, "MAX_TOKENS_PER_DAY", 0),
-    rateLimitPerMinute: intEnv(env, "RATE_LIMIT_PER_MINUTE", 30, { min: 1 }),
-    maxConcurrent: intEnv(env, "MAX_CONCURRENT", 4, { min: 1 }),
-    llmTimeoutMs: intEnv(env, "LLM_TIMEOUT_MS", 30_000, { min: 100 }),
+    sessionTtlMs: intEnv(env, "SESSION_TTL_MS", 30 * 60 * 1000, {
+      min: 1000,
+      max: 12 * 60 * 60 * 1000,
+    }),
+    maxSessions: intEnv(env, "MAX_SESSIONS", 100, { min: 1, max: 10_000 }),
+    maxMessageChars: intEnv(env, "MAX_MESSAGE_CHARS", 4000, { min: 1, max: 100_000 }),
+    maxContextBytes: intEnv(env, "MAX_CONTEXT_BYTES", 64 * 1024, { min: 1, max: 16 * 1024 * 1024 }),
+    maxOutputTokens: intEnv(env, "MAX_OUTPUT_TOKENS", 1024, { min: 1, max: 32_768 }),
+    maxTokensPerDay: intEnv(env, "MAX_TOKENS_PER_DAY", 0, { max: 100_000_000 }),
+    rateLimitPerMinute: intEnv(env, "RATE_LIMIT_PER_MINUTE", 30, { min: 1, max: 10_000 }),
+    maxConcurrent: intEnv(env, "MAX_CONCURRENT", 4, { min: 1, max: 256 }),
+    llmTimeoutMs: intEnv(env, "LLM_TIMEOUT_MS", 30_000, { min: 100, max: 600_000 }),
     // W8: BM25 é o padrão pelo benchmark local; demais estratégias opt-in.
     ragStrategy: validateRagStrategy(env.RAG_STRATEGY),
     ragTopK: Math.min(intEnv(env, "RAG_TOP_K", 5, { min: 1 }), 20),

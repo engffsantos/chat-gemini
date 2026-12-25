@@ -26,6 +26,7 @@ const loadingEl = document.getElementById("loading");
 const conversationsEl = document.getElementById("conversations");
 const conversationsEmpty = document.getElementById("conversations-empty");
 const usageEl = document.getElementById("usage");
+const actionStatusEl = document.getElementById("action-status");
 let csrfToken = null;
 let currentConversationId = null;
 let currentController = null;
@@ -47,12 +48,19 @@ function renderBotMarkdown(text) {
     : "";
 }
 
+// Anuncia resultado de ações sem mensagem no chat (exportar, excluir etc.)
+// para leitores de tela, via região role="status" visualmente oculta.
+function announce(message) {
+  if (actionStatusEl) actionStatusEl.textContent = message;
+}
+
 function showError(message) {
   errorEl.textContent = message ?? "";
   errorEl.hidden = !message;
 }
 
-function addMessage(type, text, citations) {
+function addMessage(type, text, citations, conversationId) {
+  // R16: id capturado
   document.getElementById("chat-empty")?.remove();
   const div = document.createElement("div");
   div.className = `message ${type}`;
@@ -78,7 +86,7 @@ function addMessage(type, text, citations) {
     }
     div.appendChild(list);
   }
-  if (type === "bot" && currentConversationId) {
+  if (type === "bot" && conversationId) {
     const feedback = document.createElement("div");
     feedback.className = "feedback";
     for (const [rating, labelText] of [
@@ -91,7 +99,7 @@ function addMessage(type, text, citations) {
       button.setAttribute("aria-label", labelText);
       button.addEventListener("click", async () => {
         button.disabled = true;
-        await api(`/api/conversations/${currentConversationId}/feedback`, {
+        await api(`/api/conversations/${conversationId}/feedback`, {
           method: "POST",
           body: { rating },
         }).catch(() => showError(STRINGS.genericError));
@@ -179,7 +187,7 @@ async function loadConversation(id) {
     chat.innerHTML = "";
     if (!conversation.messages.length) addMessage("bot", STRINGS.emptyChat);
     for (const m of conversation.messages)
-      addMessage(m.role === "user" ? "user" : "bot", m.text, m.citations);
+      addMessage(m.role === "user" ? "user" : "bot", m.text, m.citations, id);
     refreshConversations();
   } catch {
     showError(STRINGS.genericError);
@@ -205,6 +213,7 @@ document.getElementById("new-conversation").addEventListener("click", async () =
     chat.innerHTML = "";
     addMessage("bot", STRINGS.emptyChat);
     refreshConversations();
+    announce("Nova conversa criada.");
     input.focus();
   } catch {
     showError(STRINGS.genericError);
@@ -221,6 +230,7 @@ document.getElementById("export").addEventListener("click", async () => {
     link.download = "chat-gemini-export.json";
     link.click();
     URL.revokeObjectURL(url);
+    announce("Exportação gerada: chat-gemini-export.json.");
   } catch {
     showError(STRINGS.genericError);
   }
@@ -232,6 +242,7 @@ document.getElementById("delete-data").addEventListener("click", async () => {
     currentConversationId = null;
     chat.innerHTML = "";
     addMessage("bot", "Seus dados desta sessão foram excluídos.");
+    announce("Seus dados desta sessão foram excluídos.");
     refreshConversations();
     refreshUsage();
   } catch {
@@ -253,6 +264,8 @@ form.addEventListener("submit", async (event) => {
   cancelButton.hidden = false;
   loadingEl.hidden = false;
   currentController = new AbortController();
+  // R16: streaming não anuncia palavra a palavra no leitor de tela.
+  chat.setAttribute("aria-live", "off");
   const placeholder = addMessage("bot", "");
   let streamed = "";
   try {
@@ -299,7 +312,9 @@ form.addEventListener("submit", async (event) => {
     if (finalData) {
       currentConversationId = finalData.conversationId ?? currentConversationId;
       placeholder.parentElement.remove();
-      addMessage("bot", finalData.answer, finalData.citations);
+      addMessage("bot", finalData.answer, finalData.citations, currentConversationId);
+      if (finalData.policyWarning) showError(finalData.policyWarning); // R7
+      announce("Resposta recebida."); // R16: anuncia só o final
     }
     refreshConversations();
     refreshUsage();
@@ -311,6 +326,7 @@ form.addEventListener("submit", async (event) => {
       showError(STRINGS.connectionError);
     }
   } finally {
+    chat.setAttribute("aria-live", "polite");
     currentController = null;
     cancelButton.hidden = true;
     loadingEl.hidden = true;
@@ -332,6 +348,7 @@ resetButton.addEventListener("click", async () => {
     currentConversationId = null;
     chat.innerHTML = "";
     addMessage("bot", STRINGS.cleared);
+    announce(STRINGS.cleared);
     refreshConversations();
     refreshUsage();
   } catch {
@@ -341,7 +358,9 @@ resetButton.addEventListener("click", async () => {
 
 document.getElementById("login").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const token = document.getElementById("token").value;
+  const tokenInput = document.getElementById("token");
+  const token = tokenInput.value;
+  tokenInput.value = ""; // R16: token não fica no campo após enviar
   const res = await fetch("/api/login", {
     method: "POST",
     credentials: "same-origin",

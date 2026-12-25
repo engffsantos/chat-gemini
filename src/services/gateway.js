@@ -86,7 +86,20 @@ export class LlmGateway {
   }
 
   #reserve(provider, estimate) {
-    if (provider.name === "fake" || provider.name === "ollama") return false;
+    if (provider.name === "fake") return false;
+    // R6: Ollama loopback é local (isento); Ollama remoto consome orçamento
+    // como provedor real — orçamento zero bloqueia.
+    if (provider.name === "ollama") {
+      let host = "";
+      try {
+        host = new URL(provider.baseUrl ?? "http://127.0.0.1:11434").hostname
+          .toLowerCase()
+          .replace(/^\[|\]$/g, "");
+      } catch {
+        host = "";
+      }
+      if (["127.0.0.1", "::1", "localhost"].includes(host)) return false;
+    }
     if (this.maxTokensPerDay <= 0 || this.ledger.reservedTokens + estimate > this.maxTokensPerDay) {
       this.ledger.rejected += 1;
       throw coded("BUDGET");
@@ -97,10 +110,16 @@ export class LlmGateway {
 
   async #attempt(
     provider,
-    { systemInstruction, messages, maxOutputTokens, temperature, model, signal, estimate },
+    { systemInstruction, messages, maxOutputTokens, temperature, model, signal, estimate, pending },
   ) {
     if (this.#circuitOpen(provider.name)) throw coded("CIRCUIT_OPEN");
     const isReal = this.#reserve(provider, estimate);
+    const reserveDay = this.ledger.day;
+    const releaseReserve = () => {
+      // R6: falha sem usage libera a reserva (erro de cota não queima o dia).
+      if (isReal && this.ledger.day === reserveDay)
+        this.ledger.reservedTokens = Math.max(0, this.ledger.reservedTokens - estimate);
+    };
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -109,16 +128,27 @@ export class LlmGateway {
     }, this.timeoutMs);
     const onAbort = () => controller.abort();
     signal?.addEventListener?.("abort", onAbort, { once: true });
+    let settled = false;
+    const providerPromise = Promise.resolve().then(() =>
+      provider.generate({
+        systemInstruction,
+        messages,
+        maxOutputTokens,
+        temperature,
+        model,
+        signal: controller.signal,
+      }),
+    );
+    providerPromise.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    // R8: a vaga de concorrência só é liberada quando esta promise assenta,
+    // mesmo se timeout/abort já responderam ao chamador.
+    pending?.push(providerPromise);
     try {
       const result = await Promise.race([
-        provider.generate({
-          systemInstruction,
-          messages,
-          maxOutputTokens,
-          temperature,
-          model,
-          signal: controller.signal,
-        }),
+        providerPromise,
         new Promise((_, reject) =>
           controller.signal.addEventListener(
             "abort",
@@ -136,6 +166,21 @@ export class LlmGateway {
     } catch (error) {
       const normalized = error?.code ? error : coded("UPSTREAM");
       if (TRANSIENT.has(normalized.code)) this.#recordFailure(provider.name);
+      if (settled) releaseReserve();
+      else
+        // Timeout/abort com chamada viva: reserva fica até assentar; se o
+        // provedor concluir com usage, cobra o real; se falhar, libera.
+        providerPromise.then(
+          (result) => {
+            const actual = (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0);
+            if (this.ledger.day === reserveDay) {
+              this.ledger.actualTokens += actual;
+              if (isReal && actual > estimate) this.ledger.reservedTokens += actual - estimate;
+              if (isReal && actual === 0) releaseReserve();
+            }
+          },
+          () => releaseReserve(),
+        );
       throw normalized;
     } finally {
       clearTimeout(timer);
@@ -225,6 +270,7 @@ export class LlmGateway {
       model,
       signal,
       estimate,
+      pending: [],
     };
     this.inFlight += 1;
     try {
@@ -246,7 +292,15 @@ export class LlmGateway {
       }
       throw lastError;
     } finally {
-      this.inFlight -= 1;
+      // R8: se alguma tentativa ainda está viva (timeout/abort ignorado pelo
+      // provedor), a vaga continua ocupada até assentar — teto de
+      // concorrência e custo não são furados por promise órfã.
+      const pending = request.pending;
+      if (pending.length)
+        Promise.allSettled(pending).then(() => {
+          this.inFlight -= 1;
+        });
+      else this.inFlight -= 1;
     }
   }
 }

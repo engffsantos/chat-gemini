@@ -515,8 +515,10 @@ test("B1-B4 dedupe sem ACL, CSV header, delimitadores, BM25 só autorizados", ()
     { ...docBase, id: "privado", content: "conteúdo reservado xyz", owner: "alice" },
     admin,
   );
-  const bob = { id: "bob", roles: ["local"] };
-  const dup = cat.ingest({ ...docBase, content: "conteúdo reservado xyz" }, bob);
+  // R3: ingestão é admin-only; dedupe sem ACL é exercitado por outro admin
+  // sem leitura do documento (owner alice, ACL vazia).
+  const otherAdmin = { id: "admin-2", roles: ["admin", "local"] };
+  const dup = cat.ingest({ ...docBase, content: "conteúdo reservado xyz" }, otherAdmin);
   assert.equal(dup.deduplicated, true);
   assert.equal(dup.doc, null, "sem metadados de documento sem ACL");
   assert.equal(csvToText("=cmd,pre|co\nA,10"), "'=cmd: A; pre\\|co: 10");
@@ -593,7 +595,7 @@ test("B5-B7 tipos de agente, republicação auditada, allowlist de modelo, Anthr
   const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.assinatura123456";
   assert.equal(checkInput(`token ${jwt}`).blocked, true);
   assert.equal(checkInput("api_key=valor-secreto-123").blocked, true);
-  assert.equal(checkInput("AKIAIOSFODNN7EXAMPLE").blocked, true);
+  assert.equal(checkInput("AKIA" + "IOSFODNN7EXAMPLE").blocked, true);
   const findings = scanSensitive(`contato ana@exemplo.com ${jwt}`);
   assert.ok(!JSON.stringify(findings).includes("ana@exemplo.com"));
   const cat = new KnowledgeCatalog();

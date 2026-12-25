@@ -9,6 +9,11 @@ import { checkInput, redactSensitive } from "./policy.js";
 // não adotados para não adicionar dependência pesada/insegura sem orçamento.
 export const SUPPORTED_FORMATS = new Set(["txt", "md", "csv"]);
 const CLASSIFICATIONS = new Set(["public", "internal", "confidential"]);
+// R2/R3: papéis/principais conhecidos do modo single-user honesto. Token
+// compartilhado NÃO é identidade (todos são "access-user", D3 aberto): por
+// isso curadoria é só admin e ACL não aceita papel/usuário inventado.
+const KNOWN_ROLES = new Set(["local", "admin"]);
+const KNOWN_PRINCIPALS = new Set(["local-user", "local-admin", "access-user"]);
 export const sha256 = (text) => crypto.createHash("sha256").update(text, "utf-8").digest("hex");
 
 function fail(code, message) {
@@ -106,6 +111,7 @@ export class KnowledgeCatalog {
     this.audit = [];
     this.tombstones = new Set(); // hashes excluídos: não re-semear automaticamente
     this.seedIds = new Set(); // ids gerenciados por syncSeed (reconciliação M6)
+    this.seedRejected = new Set(); // R12: hash de seed rejeitado já auditado
   }
 
   #totalBytes() {
@@ -128,6 +134,9 @@ export class KnowledgeCatalog {
 
   canRead(principal, doc) {
     if (!principal || !doc || doc.state !== "ready") return false;
+    const isAdmin = (principal.roles ?? []).includes("admin");
+    // R3: "confidential" não é só rótulo — ACL de papel não abre; só dono/admin.
+    if (doc.classification === "confidential") return isAdmin || doc.owner === principal.id;
     if (doc.classification === "public") return true;
     if (doc.owner === principal.id) return true;
     if (doc.acl.users.includes(principal.id)) return true;
@@ -142,8 +151,15 @@ export class KnowledgeCatalog {
   ) {
     if (!actor?.id) throw fail("UNAUTHORIZED", "Ingestão exige ator identificado.");
     const isAdmin = (actor.roles ?? []).includes("admin");
-    if (!isAdmin && owner && owner !== actor.id)
-      throw fail("FORBIDDEN", "Somente admin ingere em nome de outro proprietário (M46).");
+    // R2/R3: ingestão/curadoria só admin. Portador do token compartilhado
+    // ("access-user") não envenena o RAG nem define classification/acl.
+    // No loopback single-user o principal já é admin; com tokens, exige
+    // APP_ADMIN_TOKEN. Identidade por pessoa continua dependendo de D3.
+    if (!isAdmin)
+      throw fail(
+        "FORBIDDEN",
+        "Ingestão de conhecimento exige papel admin (token de acesso não é curadoria).",
+      );
     validateDocumentContent(format, content, this.maxBytes);
     if (!CLASSIFICATIONS.has(classification))
       throw fail("INVALID_DOCUMENT", "Classificação inválida.");
@@ -171,6 +187,17 @@ export class KnowledgeCatalog {
         ))
     )
       throw fail("INVALID_DOCUMENT", "ACL inválida.");
+    // R3: ACL só com papéis/principais conhecidos (+ dono do documento);
+    // "public" é decisão de admin (ingestão já é admin-only) e nunca vem
+    // acompanhada de ACL que amplie além do declarado.
+    if (acl !== undefined) {
+      for (const role of acl.roles ?? [])
+        if (!KNOWN_ROLES.has(role))
+          throw fail("INVALID_DOCUMENT", `ACL com papel desconhecido: ${role}.`);
+      for (const user of acl.users ?? [])
+        if (!KNOWN_PRINCIPALS.has(user) && user !== (owner ?? actor.id))
+          throw fail("INVALID_DOCUMENT", "ACL com usuário desconhecido neste modo single-user.");
+    }
     // Scan de segredo no documento (B7): bloqueia antes de indexar; achados
     // carregam só tipo/contagem, nunca o valor.
     const scan = checkInput(content);
@@ -208,7 +235,8 @@ export class KnowledgeCatalog {
     if (doc) {
       if (doc.owner !== (owner ?? actor.id) && !isAdmin)
         throw fail("FORBIDDEN", "Documento pertence a outro proprietário.");
-      version.version = doc.activeVersion + 1;
+      // R13: max+1, não active+1 — restaurar v1 não colide com v2 existente.
+      version.version = Math.max(...doc.versions.map((v) => v.version)) + 1;
       doc.versions.push(version);
       doc.activeVersion = version.version;
       Object.assign(doc, { title, format, source, classification, license, state: "ready" });
@@ -263,6 +291,8 @@ export class KnowledgeCatalog {
       const active = existing?.versions.find((v) => v.version === existing.activeVersion);
       if (existing && active?.sha256 === d.sha256 && existing.title === d.name) {
         this.seedIds.add(id);
+        for (const k of [...this.seedRejected])
+          if (k.startsWith(`${id}:`)) this.seedRejected.delete(k);
         continue; // inalterado: sem nova versão, sem auditoria
       }
       try {
@@ -283,10 +313,18 @@ export class KnowledgeCatalog {
         this.seedIds.add(id);
       } catch (error) {
         // Seed com segredo/limite não derruba o chat; registra só o código.
-        this.#audit(actor, "seed_rejected", id, {
-          code: error?.code ?? "INVALID_DOCUMENT",
-          ...(error?.findings ? { findings: error.findings } : {}),
-        });
+        // R12: audita uma vez por hash — chat repetido não expulsa eventos
+        // reais do cap de auditoria. Hash novo (arquivo corrigido) reaudita.
+        const key = `${id}:${d.sha256}`;
+        if (!this.seedRejected.has(key)) {
+          this.seedRejected.add(key);
+          if (this.seedRejected.size > 1000)
+            this.seedRejected.delete(this.seedRejected.values().next().value);
+          this.#audit(actor, "seed_rejected", id, {
+            code: error?.code ?? "INVALID_DOCUMENT",
+            ...(error?.findings ? { findings: error.findings } : {}),
+          });
+        }
       }
     }
     for (const id of [...this.seedIds]) {
@@ -394,12 +432,35 @@ export class KnowledgeCatalog {
     if (doc.owner !== principal.id && !(principal.roles ?? []).includes("admin"))
       throw fail("FORBIDDEN", "Sem permissão para excluir documento.");
     for (const v of doc.versions) {
-      this.byHash.delete(v.sha256);
-      this.tombstones.add(v.sha256);
+      // R13: só apaga índice/tombstone se o hash aponta para ESTE doc;
+      // mesmo conteúdo sob outro id mantém dedupe e não é tombstonado.
+      if (this.byHash.get(v.sha256) === id) {
+        this.byHash.delete(v.sha256);
+        this.tombstones.add(v.sha256);
+      }
     }
     this.documents.delete(id);
     this.#audit(principal, "delete", id, { versions: doc.versions.length });
     return { deleted: id };
+  }
+
+  // R11: documentos próprios (sem seed de context/) para exportação.
+  listOwned(principal) {
+    return [...this.documents.values()]
+      .filter((d) => d.owner === principal?.id && !this.seedIds.has(d.id))
+      .map((d) => this.#public(d));
+  }
+
+  // R11: exclusão dos documentos do próprio principal (export/delete).
+  // Seed de context/ é arquivo do operador, não dado do usuário: fica fora.
+  deleteByOwner(principal) {
+    let deleted = 0;
+    for (const doc of [...this.documents.values()]) {
+      if (doc.owner !== principal?.id || this.seedIds.has(doc.id)) continue;
+      this.delete(principal, doc.id);
+      deleted += 1;
+    }
+    return { deletedDocuments: deleted };
   }
 
   // Citação verificável (M71): resolve id+versão+trecho autorizado e confere

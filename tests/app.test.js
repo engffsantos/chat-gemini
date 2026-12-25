@@ -37,9 +37,19 @@ const post = (base, route, { cookie, csrf, body } = {}) =>
 
 test("config: fake sem chave; gemini exige modelo explícito; host externo exige token", () => {
   assert.equal(loadConfig({}).provider, "fake");
-  assert.throws(() => loadConfig({ LLM_PROVIDER: "gemini", GEMINI_API_KEY: "x" }), /GEMINI_MODEL/);
   assert.throws(
-    () => loadConfig({ LLM_PROVIDER: "gemini", GEMINI_API_KEY: "x", GEMINI_MODEL: "m-preview" }),
+    () =>
+      loadConfig({ LLM_PROVIDER: "gemini", ENABLE_REAL_PROVIDERS: "true", GEMINI_API_KEY: "x" }),
+    /GEMINI_MODEL/,
+  );
+  assert.throws(
+    () =>
+      loadConfig({
+        LLM_PROVIDER: "gemini",
+        ENABLE_REAL_PROVIDERS: "true",
+        GEMINI_API_KEY: "x",
+        GEMINI_MODEL: "m-preview",
+      }),
     /preview/,
   );
   assert.throws(() => loadConfig({ HOST: "0.0.0.0" }), /APP_ACCESS_TOKEN/);

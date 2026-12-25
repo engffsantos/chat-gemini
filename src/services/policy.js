@@ -20,6 +20,9 @@ const PATTERNS = [
   ],
   // URL com credencial embutida (scheme://user:pass@host).
   ["url_credential", /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@/gi],
+  // R7: segredo em query string (?key=..., &api_key=...) e Basic auth.
+  ["secret_query", /[?&](?:key|api[_-]?key|access[_-]?token|token|secret)=[^\s&#]{8,}/gi],
+  ["basic_auth", /\bBasic\s+[A-Za-z0-9+/=]{16,}/g],
   ["cpf", /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g],
   ["cnpj", /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g],
   ["email", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g],
@@ -35,6 +38,8 @@ const SECRET_TYPES = new Set([
   "jwt",
   "secret_assignment",
   "url_credential",
+  "secret_query",
+  "basic_auth",
 ]);
 
 export function scanSensitive(text) {
@@ -56,12 +61,16 @@ export function redactSensitive(text) {
   return out;
 }
 
-// Entrada com segredo é bloqueada antes do provedor; PII é sinalizada.
+// Entrada com segredo é bloqueada antes do provedor. PII é sinalizada
+// (piiFindings, só tipo/contagem) e o app bloqueia o envio a provedor
+// externo (R7); no fake local apenas avisa. Scan é defesa em profundidade,
+// não DLP: segredo partido/ofuscado pode passar.
 export function checkInput(text) {
   const findings = scanSensitive(text);
   return {
     policyVersion: POLICY_VERSION,
     findings,
+    piiFindings: findings.filter((f) => !f.secret),
     blocked: findings.some((f) => f.secret),
   };
 }

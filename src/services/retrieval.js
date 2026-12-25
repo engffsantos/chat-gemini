@@ -239,8 +239,20 @@ export class RetrievalIndex {
   search(query, { k = 5, allowedDocIds = null, strategy = "bm25" } = {}) {
     k = Math.max(1, Math.min(Number.isInteger(k) ? k : 5, 20));
     const pool = this.#allowed(allowedDocIds); // ACL antes de pontuar
-    if (strategy === "integral")
-      return pool.slice(0, Math.max(k, pool.length)).map((chunk) => ({ chunk, score: 1 }));
+    if (strategy === "integral") {
+      // R10: teto duro também em integral — catálogo grande não vira prompt
+      // ilimitado (custo/latência). k continua sendo o piso pedido.
+      const maxChunks = Math.max(k, 100);
+      const maxChars = 60_000;
+      const out = [];
+      let chars = 0;
+      for (const chunk of pool) {
+        if (out.length >= maxChunks || chars + chunk.text.length > maxChars) break;
+        out.push({ chunk, score: 1 });
+        chars += chunk.text.length;
+      }
+      return out;
+    }
     let ranked;
     if (strategy === "bm25") ranked = this.#bm25(query, pool);
     else if (strategy === "embedding") ranked = this.#semantic(query, pool);

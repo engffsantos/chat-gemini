@@ -232,3 +232,53 @@
   58/58, lint limpo, rastreabilidade OK, evals fake 300/300. CI remoto ainda
   não reexecutou após a correção: nenhum PASS remoto declarado; M35 segue
   pendente de confirmação do audit no GitHub.
+
+## 2026-12-25 — Frentes E2E/segurança/decisões e correções R1–R20 (resumo)
+
+- E2E DOM jsdom 13/13 + axe 0 violações; specs Playwright prontas, download
+  do Chromium bloqueado neste ambiente (timeout `cdn.playwright.dev`) —
+  detalhe em `docs/e2e-acessibilidade.md`. Correções a11y: `role=log`,
+  `<main>` antes da lateral, contraste 4,23:1 → 5,7:1.
+- Frente B (`SECURITY-VALIDATION-B.md`): Docker multi-stage não-root
+  validado estaticamente + runtime simulado (**build real não executado**,
+  sem Docker); DAST local 40/40 (headers Permissions/COOP/CORP adicionados);
+  SAST 0 fora da allowlist; secret scan limpo; SBOM CycloneDX regenerado;
+  carga 20 sessões/100 chats p95 ~270 ms com isolamento.
+- `DECISIONS-D1-D10.md`: alternativas/recomendações, risco do preview
+  automático da Vercel (configuração intocada) e revisão independente
+  R1–R20 (Apêndice A) corrigida/mitigada com regressões (Apêndice B):
+  provedor real só com opt-in explícito, curadoria só admin, ACL validada,
+  reserva de orçamento liberada em falha, PII/SSRF, export/delete com
+  escopo, citações persistentes, cookie deslizante, tetos de config.
+  `npm test` subiu de 58/58 para **88/88**.
+- CI GitHub verde reportado em `b8efda4` (58/58, audit limpo, evals fake
+  300/300) refere-se ao estado anterior a estas frentes; CI novo pendente.
+
+## 2026-12-25 — Reavaliação final item a item e documentos (sem push)
+
+- Matriz `traceability.json` reavaliada requisito a requisito contra aceite
+  e evidência citada: **13/88/21 → 31 VERIFIED_COMPLETE /
+  75 IMPLEMENTED_UNVERIFIED / 16 PENDING**. Promoções a completo (18) só
+  onde o aceite é demonstrável localmente; PENDING→IMPLEMENTED_UNVERIFIED
+  (6: M35/M36/M49/M117/M118/M119) onde há equivalente local medido mas o
+  aceite pede validação externa; **M96 rebaixado** para PENDING (cache do
+  provedor não implementado). Achado: IDs `EV-CON-001..020` duplicados no
+  dataset (M98 não promovido). Nada promovido que dependa de CI novo,
+  navegador real, Docker real, modelo real ou D1–D10.
+- Reexecução nesta rodada: `npm test` 88/88, lint limpo,
+  `validate:traceability` OK, `test:e2e:dom` 13/13, `test:a11y` 4/4
+  (axe 0 violações em jsdom), evals fake 300/300, DAST 40/40, SAST 0 fora
+  da allowlist (26 arquivos/5.171 linhas), secret scan limpo (92 arquivos +
+  histórico 112 commits), SBOM atual com 216 componentes, carga 100/100
+  p95 ~260 ms, runtime/SIGTERM 3/3. `format:check` falha em 19 arquivos
+  pré-existentes (docs/dataset).
+- Gates reavaliados em `FINAL_ENGINEERING_REPORT.md`: todos PARTIAL,
+  **G6 BLOCKED**; classificação DOCUMENTATION/IMPLEMENTATION parciais,
+  LOCALLY_VERIFIED sim, EXTERNAL_VALIDATION_PENDING sim,
+  **PRODUCTION_READY não**.
+- Bloqueios registrados: branch local divergiu da remota (merge-base
+  65f93f2) e o `ci.yml` local regride vs workflow remoto `5caaab2`
+  (actions `@v4`/Node 22/`format:check`/audit não-bloqueante) — reconciliar
+  antes de push; trecho aditivo de jobs `e2e`/`security` consolidado no
+  relatório final para Fernando (`.github/workflows` não editado).
+  Preview Vercel automático segue risco aberto, configuração intocada.

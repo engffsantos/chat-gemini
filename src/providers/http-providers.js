@@ -7,26 +7,46 @@ const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
 const OFFICIAL_HOSTS = { openai: "api.openai.com", anthropic: "api.anthropic.com" };
 const MAX_RESPONSE_BYTES = 1_000_000;
 
+function isPrivateIpv4(a, b) {
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    a >= 224
+  );
+}
+
 function isPrivateHost(host) {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   if (LOOPBACK.has(h)) return false;
   if (h === "metadata.google.internal" || h.endsWith(".local") || h.endsWith(".internal"))
     return true;
   const m = h.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
-  if (m) {
-    const [a, b] = [Number(m[1]), Number(m[2])];
+  if (m) return isPrivateIpv4(Number(m[1]), Number(m[2]));
+  // R9: só IPv6 literal (contém ":") usa heurística fc/fd/fe80 — domínio
+  // legítimo "fc.exemplo.com" não é mais bloqueado.
+  if (h.includes(":")) {
+    // IPv4-mapped ::ffff:a.b.c.d ou forma normalizada ::ffff:7f00:1.
+    const mapped = h.match(/^::ffff:(\d+)\.(\d+)\./);
+    if (mapped) return isPrivateIpv4(Number(mapped[1]), Number(mapped[2]));
+    const mappedHex = h.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      return isPrivateIpv4(hi >> 8, hi & 0xff);
+    }
     return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 169 && b === 254) ||
-      a >= 224
+      h === "::" ||
+      /^f[cd]/.test(h) || // unique-local fc00::/7
+      /^fe[89ab]/.test(h) // link-local fe80::/10
     );
   }
-  return h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80");
+  return false;
 }
+
+const bareHost = (url) => url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
 
 // Validação anti-SSRF da baseUrl (M8): oficial exige HTTPS no host oficial;
 // URL customizada exige opt-in explícito, HTTPS (ou HTTP só loopback, p/
@@ -41,7 +61,7 @@ export function validateProviderBaseUrl(name, baseUrl, { allowCustomBaseUrl = fa
   }
   if (url.username || url.password)
     throw fail("PROVIDER_URL_DENIED", "Base URL com credencial embutida é proibida.");
-  const host = url.hostname.toLowerCase();
+  const host = bareHost(url);
   if (OFFICIAL_HOSTS[name] && host === OFFICIAL_HOSTS[name]) {
     if (url.protocol !== "https:")
       throw fail("PROVIDER_URL_DENIED", `${name} exige HTTPS no endpoint oficial.`);
@@ -260,7 +280,7 @@ export class OllamaProvider extends HttpProvider {
     }
     if (url.username || url.password)
       throw fail("OLLAMA_ENDPOINT_DENIED", "Endpoint Ollama com credencial embutida é proibido.");
-    const host = url.hostname.toLowerCase();
+    const host = bareHost(url);
     if (!LOOPBACK.has(host)) {
       // Remoto (M8): opt-in + HTTPS + fora de rede privada/metadados.
       if (opts.allowRemote !== true)

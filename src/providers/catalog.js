@@ -83,9 +83,12 @@ export function validateModelSelection(provider, model, { allowedModels } = {}) 
       code: "MODEL_REQUIRED",
     });
   if (/preview|deprecated/i.test(model ?? "") && provider !== "fake")
-    throw Object.assign(new Error("Modelo preview/descontinuado bloqueado sem opt-in."), {
-      code: "MODEL_BLOCKED",
-    });
+    throw Object.assign(
+      new Error("Modelo preview/descontinuado bloqueado; use modelo GA (sem opt-in, R1)."),
+      {
+        code: "MODEL_BLOCKED",
+      },
+    );
   if (provider !== "fake" && !(allowedModels ?? []).includes(model))
     throw Object.assign(
       new Error(

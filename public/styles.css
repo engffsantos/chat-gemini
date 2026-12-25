@@ -27,6 +27,20 @@ body {
   left: 8px;
   top: 8px;
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+[hidden] {
+  display: none !important;
+}
 .layout {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -36,6 +50,8 @@ body {
   padding: 24px 20px 48px;
 }
 .sidebar {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -79,13 +95,17 @@ body {
   padding: 10px 12px;
 }
 .conversations button[aria-current="true"] {
-  background: #8b5cf6;
+  background: #7c3aed;
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 #ffd479;
 }
 .conversations .delete {
   flex: 0 0 auto;
   background: rgba(255, 255, 255, 0.12);
 }
 .container {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
 }
 .hero {
@@ -190,9 +210,14 @@ body {
   padding: 14px 16px;
   border-radius: 12px;
   font-size: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid #9aa7bd;
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
+}
+#message::placeholder,
+#token::placeholder {
+  color: #c3cfe0;
+  opacity: 1;
 }
 :focus-visible {
   outline: 3px solid #ffd479;
@@ -238,7 +263,7 @@ button.danger {
   border-radius: 14px;
   padding: 18px;
 }
-.card h2 {
+.card h3 {
   font-size: 18px;
   margin-bottom: 8px;
 }
@@ -250,6 +275,14 @@ button.danger {
 @media (max-width: 760px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+  .container {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .sidebar {
+    grid-column: 1;
+    grid-row: 2;
   }
   .row {
     flex-direction: column;

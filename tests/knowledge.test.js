@@ -44,7 +44,10 @@ test("W7 ACL antes da inferência: sem permissão não lista nem recebe conteúd
   assert.equal(cat.getAuthorized(bob, "segredo"), null);
   assert.equal(cat.authorizedContent(alice).length, 1);
   // Não-admin não ingere em nome de outro (proveniência/poisoning, M46)
-  assert.throws(() => cat.ingest({ ...base, content: "x", owner: "alice" }, bob), /Somente admin/);
+  assert.throws(
+    () => cat.ingest({ ...base, content: "x", owner: "alice" }, bob),
+    /exige papel admin/,
+  );
 });
 
 test("W7 formatos: md/csv seguros, pdf/docx rejeitados, CSV-injection neutralizada", () => {

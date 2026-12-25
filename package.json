@@ -8,7 +8,10 @@
   },
   "description": "Chat local simples com Gemini API e contexto em arquivo",
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "axe-core": "^4.14.1",
     "eslint": "10.17.0",
+    "jsdom": "^31.3.0",
     "prettier": "3.10.3"
   },
   "engines": {
@@ -24,7 +27,16 @@
     "lint": "eslint .",
     "start": "node server.js",
     "test": "node --test tests/*.test.js",
-    "validate:traceability": "node scripts/validate-traceability.mjs"
+    "validate:traceability": "node scripts/validate-traceability.mjs",
+    "test:e2e:dom": "node --test tests-dom/*.test.js",
+    "test:a11y": "node --test tests-dom/accessibility.dom.test.js",
+    "test:e2e": "playwright test",
+    "security:sast": "node scripts/security/sast-check.mjs",
+    "security:secret": "node scripts/security/secret-scan.mjs",
+    "security:dast": "node scripts/security/dast-local.mjs",
+    "security:load": "node scripts/security/load-local.mjs",
+    "security:runtime": "node scripts/security/runtime-check.mjs",
+    "sbom": "node scripts/security/generate-sbom.mjs"
   },
   "type": "module",
   "version": "1.1.0",

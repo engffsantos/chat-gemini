@@ -14,12 +14,14 @@
         "public/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "browser E2E pendente"
+      "residual_risk": "aceite pede Playwright: specs prontas (e2e/chat.spec.js), browser real bloqueado neste ambiente (timeout cdn.playwright.dev); jsdom 13/13 não substitui"
     },
     {
       "id": "M2",
@@ -27,17 +29,19 @@
       "priority": "P0",
       "title": "Segredos fora do Git",
       "acceptance": "git check-ignore confirma .env, logs e node_modules; revisão dos dois commits e scanner sem divulgar valores; rotação se exposição confirmada.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         ".gitignore"
       ],
       "tests": [
-        "git check-ignore .env node_modules"
+        "git check-ignore .env node_modules",
+        "npm run security:secret"
       ],
       "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "secret scanning GitHub não confirmado (config administrativa)"
+      "residual_risk": "secret scanning/push protection do GitHub é M119 (config administrativa, não confirmado); nenhuma exposição encontrada, rotação não aplicável"
     },
     {
       "id": "M3",
@@ -50,12 +54,14 @@
         "src/services/sessions.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "npm run security:load"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
       ],
-      "residual_risk": "TTL/cap e reset durante geração sem teste dedicado"
+      "residual_risk": "isolamento sob carga provado (20 sessões); TTL/cap testados parcialmente; reset durante geração sem teste dedicado; identidade é D3"
     },
     {
       "id": "M4",
@@ -69,12 +75,15 @@
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "npm run security:dast",
+        "npm run security:load"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
       ],
-      "residual_risk": "limites por identidade/IP completos pendentes"
+      "residual_risk": "401/400/413/429 provados (DAST 40/40, rajada 5+15); limite por identidade real depende de D3"
     },
     {
       "id": "M5",
@@ -88,12 +97,14 @@
         "package.json"
       ],
       "tests": [
-        "smoke vendor 200"
+        "smoke vendor 200",
+        "tests-dom/user-flows.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "browser offline não testado"
+      "residual_risk": "vendor local servido e jsdom carrega sem CDN; browser offline real pendente"
     },
     {
       "id": "M6",
@@ -125,12 +136,14 @@
         "package-lock.json"
       ],
       "tests": [
-        "npm ci limpo em cópia"
+        "npm ci limpo em cópia",
+        "npm run sbom"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
       ],
-      "residual_risk": "SBOM pendente; audit 403"
+      "residual_risk": "SBOM gerado (216) e audit limpo no CI b8efda4 (estado anterior); lock atual com deps novas aguarda CI novo; audit local 403"
     },
     {
       "id": "M8",
@@ -285,11 +298,14 @@
       "files": [
         "public/app.js"
       ],
-      "tests": [],
-      "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+      "tests": [
+        "tests-dom/user-flows.dom.test.js"
       ],
-      "residual_risk": "E2E pendente"
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "fluxo de sucesso no jsdom; erro/timeout com foco em navegador real pendentes (Playwright pronto)"
     },
     {
       "id": "M17",
@@ -341,12 +357,14 @@
       ],
       "tests": [
         "tests/conversations.test.js",
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "npm run test:a11y"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "alvo WCAG 2.2 AA sem declarar conformidade; axe/manual/browser pendentes"
+      "residual_risk": "axe/jsdom 0 violações (4 testes) + contraste calculado; axe em browser real, leitor de tela e revisão manual WCAG pendentes — sem declarar conformidade"
     },
     {
       "id": "M20",
@@ -361,12 +379,14 @@
         "public/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "frontend separado e CSP testados localmente; E2E de navegador/axe pendentes (aceite pede E2E verde)"
+      "residual_risk": "frontend separado + CSP testados; E2E de navegador (Playwright) pendente"
     },
     {
       "id": "M21",
@@ -382,9 +402,10 @@
         "npm test/lint executados"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md"
       ],
-      "residual_risk": "scripts existem e test/lint rodam localmente; format:check falha em docs pré-existentes e CI remoto não executado"
+      "residual_risk": "scripts existem e test/lint rodam; format:check falha em 19 arquivos (docs/dataset) e CI novo não executado — workflow local diverge do remoto (ver relatório final)"
     },
     {
       "id": "M22",
@@ -429,12 +450,15 @@
         "src/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "npm run security:dast"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "E2E browser pendente"
+      "residual_risk": "CSP enforce testada por header/DAST; ausência de execução em navegador real pendente (Playwright)"
     },
     {
       "id": "M25",
@@ -442,17 +466,19 @@
       "priority": "P0",
       "title": "Cabeçalhos seguros",
       "acceptance": "Teste HTTP confirma nosniff, frame-ancestors, referrer-policy e cache-control apropriados; HSTS somente HTTPS.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "npm run security:dast (40/40)"
       ],
       "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "HSTS só com COOKIE_SECURE"
+      "residual_risk": "HSTS só emitido com COOKIE_SECURE (HTTPS é M34/D6)"
     },
     {
       "id": "M26",
@@ -460,14 +486,16 @@
       "priority": "P0",
       "title": "CORS restritivo",
       "acceptance": "Same-origin por padrão; origem não autorizada não recebe ACAO; credenciais nunca com wildcard.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/app.js"
       ],
       "tests": [
-        "tests/app.test.js sem ACAO"
+        "tests/app.test.js (sem ACAO)",
+        "npm run security:dast (Origin externa 403)"
       ],
       "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
         "docs/engineering/EXECUTION_LOG.md"
       ],
       "residual_risk": ""
@@ -478,17 +506,22 @@
       "priority": "P0",
       "title": "CSRF",
       "acceptance": "POST autenticado sem token/origem válida recebe 403, incluindo reset e futuras rotas mutáveis.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js",
+        "tests/review-r4-r5-r15-r17.test.js (Origin em DELETE)",
+        "npm run security:dast (CSRF ausente/forjado 403)"
       ],
       "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "login sem CSRF (cria sessão)"
+      "residual_risk": "login também exige CSRF; novas rotas mutáveis devem reusar requireCsrf"
     },
     {
       "id": "M28",
@@ -500,11 +533,16 @@
       "files": [
         "src/services/sessions.js"
       ],
-      "tests": [],
-      "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+      "tests": [
+        "npm run security:dast",
+        "tests/review-r4-r5-r15-r17.test.js"
       ],
-      "residual_risk": "Secure depende de COOKIE_SECURE/HTTPS"
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "HttpOnly/SameSite/Path/TTL provados no DAST e cookie deslizante R17; Secure depende de HTTPS (M34/D6); sem __Host-/SameSite=Strict (residual R17)"
     },
     {
       "id": "M29",
@@ -536,12 +574,14 @@
         "src/config.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "tests/review-r2-r3-r13.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "matriz de papéis/OIDC pendente (D3)"
+      "residual_risk": "papéis acesso/admin e curadoria só admin (R2/R3); matriz multiusuário/OIDC é D3"
     },
     {
       "id": "M31",
@@ -572,12 +612,14 @@
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/gateway.test.js"
+        "tests/gateway.test.js",
+        "npm run security:load"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
       ],
-      "residual_risk": "fila/cancelamento parcial"
+      "residual_risk": "concorrência do gateway e liberação ao assentar (R8) testadas; fila limitada/cancelamento por identidade real pendentes (D3)"
     },
     {
       "id": "M33",
@@ -585,17 +627,19 @@
       "priority": "P0",
       "title": "Limite global",
       "acceptance": "Teste de saturação com mock mostra teto global e 429/503 previsível sem crescimento ilimitado.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/gateway.test.js"
+        "tests/gateway.test.js (concorrência global)",
+        "npm run security:load (teto 2/10, rajada 5x200+15x429)"
       ],
       "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "teste de saturação pendente"
+      "residual_risk": "limite é por processo/instância; multi-instância exige estado compartilhado (D6)"
     },
     {
       "id": "M34",
@@ -606,8 +650,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem hospedagem/TLS (D6); HSTS só com COOKIE_SECURE"
     },
     {
       "id": "M35",
@@ -615,11 +662,20 @@
       "priority": "P0",
       "title": "SCA",
       "acceptance": "Audit/OSV do lock e revisão de alcançabilidade; achados altos/críticos sem tratamento bloqueiam release.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "package.json",
+        "package-lock.json"
+      ],
+      "tests": [
+        "CI GitHub b8efda4: audit limpo (reportado, estado 58/58)",
+        "análise local do lock em SECURITY-VALIDATION-B.md"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "deps novas (playwright/jsdom/axe) ainda não auditadas em CI novo; npm audit local 403 policy_denied; OSV/reachability formal pendentes; não promover sem CI novo"
     },
     {
       "id": "M36",
@@ -627,11 +683,17 @@
       "priority": "P1",
       "title": "DAST",
       "acceptance": "ZAP baseline em staging próprio com mock; relatório triado e sem vulnerabilidades altas/críticas abertas.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/dast-local.mjs"
+      ],
+      "tests": [
+        "npm run security:dast (40/40, servidor real + fake)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "não é ZAP nem staging: DAST local próprio; ZAP baseline em staging privado (D6/D10) pendente; XSS sem navegador real"
     },
     {
       "id": "M37",
@@ -719,12 +781,14 @@
         "public/app.js"
       ],
       "tests": [
-        "tests/app.test.js"
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "E2E pendente"
+      "residual_risk": "sanitização/schema/limites locais; payload em navegador real pendente (Playwright)"
     },
     {
       "id": "M42",
@@ -732,17 +796,20 @@
       "priority": "P0",
       "title": "Separação semântica",
       "acceptance": "Captura dos requests verifica metadados e fronteiras de dados; instruções do sistema sem credenciais; delimitação não usada como ACL.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/prompt.js"
       ],
       "tests": [
-        "tests/gateway.test.js"
+        "tests/gateway.test.js (prompt)",
+        "tests/review-w7-w11.test.js (variáveis fora do system)",
+        "tests/review-r11-r14-r16.test.js (resumo delimitado)"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": ""
+      "residual_risk": "delimitação não é ACL nem garantia contra modelo real (avaliação real pendente)"
     },
     {
       "id": "M43",
@@ -757,12 +824,14 @@
       ],
       "tests": [
         "tests/knowledge.test.js",
-        "tests/review-w7-w11.test.js"
+        "tests/review-w7-w11.test.js",
+        "tests/review-r2-r3-r13.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "ACL por principal explícito (acesso sem admin; admin separado); identidade multiusuário/OIDC pendente (D3)"
+      "residual_risk": "ACL pré-retrieval/inferência e pool autorizado (R3/R10) testados; identidade por pessoa é D3"
     },
     {
       "id": "M44",
@@ -776,12 +845,14 @@
         "src/app.js"
       ],
       "tests": [
-        "tests/agents.test.js"
+        "tests/agents.test.js",
+        "tests/review-r6-r10.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "detecção por padrões sintéticos; falsos pos/neg em corpus real pendentes"
+      "residual_risk": "PII bloqueia provedor externo e avisa no fake (R7); falsos pos/neg em corpus real não medidos; scan não é DLP"
     },
     {
       "id": "M45",
@@ -798,7 +869,8 @@
         "tests/agents.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
       "residual_risk": "redação por padrões na saída; revisão de falsos negativos pendente"
     },
@@ -813,12 +885,14 @@
         "src/services/knowledge.js"
       ],
       "tests": [
-        "tests/knowledge.test.js"
+        "tests/knowledge.test.js",
+        "tests/review-r2-r3-r13.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "aprovação humana de ingestão e rollback de conteúdo via restore; sem fluxo de aprovação separado"
+      "residual_risk": "ingestão só admin + hash/rollback (R3/R13); fluxo de aprovação humana separado inexistente"
     },
     {
       "id": "M47",
@@ -863,11 +937,19 @@
       "priority": "P1",
       "title": "Red teaming",
       "acceptance": "Revisão periódica em ambiente próprio sintético; achados com severidade, dono, prazo e reteste.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "tests": [
+        "tests/review-*.test.js (regressão R1-R20)",
+        "npm test 88/88"
+      ],
+      "evidence": [
+        "docs/engineering/DECISIONS-D1-D10.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "duas revisões independentes (A1/M/B e R1-R20) corrigidas/mitigadas com reteste; sem periodicidade, dono e prazo formais — processo recorrente pendente"
     },
     {
       "id": "M50",
@@ -875,19 +957,19 @@
       "priority": "P3",
       "title": "Autoridade de ferramentas",
       "acceptance": "Ferramentas desabilitadas por padrão; se adotadas, escopo mínimo, validação determinística e confirmação de efeitos externos; teste de negação.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/agents.js",
         "src/services/gateway.js"
       ],
       "tests": [
         "tests/agents.test.js",
-        "tests/providers.test.js"
+        "tests/providers.test.js (TOOLS_DENIED)"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "ferramentas negadas por padrão em config e gateway; nenhuma ferramenta adotada"
+      "residual_risk": "nenhuma ferramenta adotada; adotar exige ADR próprio (D8)"
     },
     {
       "id": "M51",
@@ -933,17 +1015,18 @@
       "priority": "P1",
       "title": "Versionamento de prompts",
       "acceptance": "Cada run tem hash/version ID; versão publicada imutável; teste de resolução.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/agents.js"
       ],
       "tests": [
-        "tests/agents.test.js"
+        "tests/agents.test.js (versões imutáveis/dedupe)",
+        "tests/review-r11-r14-r16.test.js (recarga por hash)"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "versões em memória; persistência pendente"
+      "residual_risk": "registro em memória; persistência é D4"
     },
     {
       "id": "M54",
@@ -951,17 +1034,17 @@
       "priority": "P1",
       "title": "Rollback de prompts",
       "acceptance": "Ativação anterior atômica; auditoria de ator/data e teste de reversão.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/agents.js"
       ],
       "tests": [
-        "tests/agents.test.js"
+        "tests/agents.test.js (rollback auditado ator/data)"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "rollback auditado em memória; persistência pendente"
+      "residual_risk": "auditoria em memória; persistência é D4"
     },
     {
       "id": "M55",
@@ -991,8 +1074,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "dataset congelado existe (M98), mas comparação candidato vs baseline com bloqueio de promoção não implementada; depende de modelo/prompt candidato real (D2/D7)"
     },
     {
       "id": "M57",
@@ -1000,18 +1086,20 @@
       "priority": "P2",
       "title": "Saídas estruturadas",
       "acceptance": "Schema validado localmente mesmo com suporte do provedor; saída inválida recebe erro seguro sem execução.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/agents.js"
       ],
       "tests": [
         "tests/agents.test.js",
-        "tests/review-w7-w11.test.js"
+        "tests/review-w7-w11.test.js",
+        "tests/review-r11-r14-r16.test.js (pattern/min/max R20)"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "schema validado no caminho do chat (inválido=502 sem persistir); sem suporte nativo de provedor real testado"
+      "residual_risk": "subconjunto de schema local; suporte nativo de provedor real não testado"
     },
     {
       "id": "M58",
@@ -1022,8 +1110,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem experimento, consentimento ou alocação; depende de D1/D7"
     },
     {
       "id": "M59",
@@ -1031,18 +1122,20 @@
       "priority": "P1",
       "title": "Catálogo",
       "acceptance": "Documento recebe ID, título, estado e ACL; CRUD auditado e listagem autorizada.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/knowledge.js",
         "src/app.js"
       ],
       "tests": [
-        "tests/knowledge.test.js"
+        "tests/knowledge.test.js",
+        "tests/review-r2-r3-r13.test.js (curadoria só admin)"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "catálogo em memória (sem persistência); CRUD via API local"
+      "residual_risk": "catálogo em memória; persistência é D4"
     },
     {
       "id": "M60",
@@ -1050,17 +1143,18 @@
       "priority": "P1",
       "title": "Metadados",
       "acceptance": "Fonte, hash, versão, origem, data, classificação, proprietário e licença obrigatórios.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/knowledge.js"
       ],
       "tests": [
-        "tests/knowledge.test.js"
+        "tests/knowledge.test.js (metadados obrigatórios)",
+        "tests/review-r2-r3-r13.test.js (ACL/classificação validadas)"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "metadados obrigatórios validados; classificação é declarada pelo operador"
+      "residual_risk": "classificação é declarada pelo admin; não é verificação automática de conteúdo"
     },
     {
       "id": "M61",
@@ -1180,18 +1274,19 @@
       "priority": "P2",
       "title": "Busca textual",
       "acceptance": "Baseline FTS5/BM25 com top-k, filtro ACL e corpus; medir recall@k versus contexto integral.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/retrieval.js"
       ],
       "tests": [
-        "tests/retrieval.test.js",
+        "tests/retrieval.test.js (BM25+ACL)",
         "evals/rag-benchmark.mjs"
       ],
       "evidence": [
+        "docs/engineering/evidence/rag-benchmark.json",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "BM25 próprio (equivalente funcional ao FTS5 sem dependência); benchmark sintético"
+      "residual_risk": "benchmark sintético favorece BM25 por construção; recall=1 não generaliza para corpus real (D8)"
     },
     {
       "id": "M68",
@@ -1253,19 +1348,22 @@
       "priority": "P1",
       "title": "Citações",
       "acceptance": "Cada referência resolve ID/versão/trecho autorizado; citações inexistentes rejeitadas; UI permite conferir origem.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/knowledge.js",
         "src/app.js"
       ],
       "tests": [
-        "tests/knowledge.test.js",
-        "tests/review-w7-w11.test.js"
+        "tests/knowledge.test.js (verifyCitation: inventada/versão inexistente/sem ACL rejeitadas)",
+        "tests/review-w7-w11.test.js (offsets/hash)",
+        "tests/review-r11-r14-r16.test.js (citações persistem)",
+        "tests-dom/user-flows.dom.test.js (citação na UI)"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "fontes consultadas rotuladas, excerpt redigido e verificação por offsets/hash; uso efetivo pelo modelo não é afirmado nem medido"
+      "residual_risk": "citações são fontes consultadas rotuladas; uso efetivo pelo modelo não é afirmado nem medido"
     },
     {
       "id": "M72",
@@ -1273,18 +1371,19 @@
       "priority": "P2",
       "title": "Exclusão e reindexação",
       "acceptance": "Excluir documento remove recuperação, cache e índice; reindexação atômica e teste de busca depois de apagar.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/retrieval.js",
         "src/services/knowledge.js"
       ],
       "tests": [
-        "tests/retrieval.test.js"
+        "tests/retrieval.test.js (exclusão remove índice, reindexação consistente)",
+        "tests/knowledge.test.js"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "exclusão remove índice/cache em memória; persistência pendente"
+      "residual_risk": "índice/cache em memória; persistência é D4"
     },
     {
       "id": "M73",
@@ -1310,18 +1409,22 @@
       "priority": "P2",
       "title": "Múltiplas conversas",
       "acceptance": "CRUD por dono e agente; trocar conversa não mistura histórico; ID alheio retorna negação.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/services/conversations.js",
         "src/app.js"
       ],
       "tests": [
-        "tests/conversations.test.js"
+        "tests/conversations.test.js",
+        "tests-dom/user-flows.dom.test.js (nova/reabrir sem misturar)",
+        "npm run security:load (isolamento 20 sessões, leitura cruzada 404)"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "CRUD por sessão/dono local; identidade multiusuário pendente (D3)"
+      "residual_risk": "dono é sessão/principal local; identidade por pessoa é D3"
     },
     {
       "id": "M75",
@@ -1390,12 +1493,14 @@
         "src/app.js"
       ],
       "tests": [
-        "tests/conversations.test.js"
+        "tests/conversations.test.js",
+        "tests/review-r11-r14-r16.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "export/delete da sessão; sem banco/backup para verificar"
+      "residual_risk": "export/delete incluem documentos/agentes do principal com escopo nomeado (R11); sem banco/backup para verificar (D4)"
     },
     {
       "id": "M79",
@@ -1420,19 +1525,19 @@
       "priority": "P1",
       "title": "Contrato LLM",
       "acceptance": "Interface normaliza request, result, usage, status e cancelamento; teste de contrato sem rede.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "src/providers/http-providers.js",
         "src/providers/fake.js",
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/providers.test.js"
+        "tests/providers.test.js (contratos OpenAI/Anthropic/Ollama via mock, sem rede)"
       ],
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "contrato normalizado testado com mock local; provedor real não chamado"
+      "residual_risk": "nenhum provedor real chamado (D2); adaptador Gemini é M81"
     },
     {
       "id": "M81",
@@ -1523,7 +1628,7 @@
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "retry limitado opt-in (padrão 0), Retry-After com teto"
+      "residual_risk": "retry limitado/Retry-After com teto/4xx sem retry testados; jitter não implementado/evidenciado"
     },
     {
       "id": "M86",
@@ -1541,7 +1646,7 @@
       "evidence": [
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "circuit breaker com relógio injetável; métricas/alertas pendentes"
+      "residual_risk": "abre/half-open com relógio falso testados; métricas/alertas do circuito pendentes (M107/M109)"
     },
     {
       "id": "M87",
@@ -1575,12 +1680,14 @@
         "public/app.js"
       ],
       "tests": [
-        "tests/conversations.test.js"
+        "tests/conversations.test.js",
+        "tests-dom/user-flows.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
       ],
-      "residual_risk": "SSE com cancelamento; stream nativo de provedor real pendente"
+      "residual_risk": "SSE + cancelamento + render no jsdom; stream nativo/backpressure de provedor real pendentes; streaming é simulado e rotulado"
     },
     {
       "id": "M89",
@@ -1593,12 +1700,14 @@
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/gateway.test.js timeout"
+        "tests/gateway.test.js timeout",
+        "tests/review-r6-r10.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "disconnect do cliente sem teste"
+      "residual_risk": "abort no disconnect também no /api/chat (R8) e vaga até assentar; reconciliação de cobrança real pendente (D2)"
     },
     {
       "id": "M90",
@@ -1660,12 +1769,16 @@
         "src/services/gateway.js"
       ],
       "tests": [
-        "tests/gateway.test.js orçamento zero"
+        "tests/gateway.test.js orçamento zero",
+        "tests/review-r6-r10.test.js",
+        "npm run security:load"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "reserva concorrente sem teste de carga; ledger em memória"
+      "residual_risk": "reserva liberada em falha sem usage (R6) e orçamento fail-closed sob stub; ledger em memória zera em restart (D4)"
     },
     {
       "id": "M94",
@@ -1676,8 +1789,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "rate limit por sessão/IP existe, cota por usuário/identidade não (D3); sem janela/reinício por identidade"
     },
     {
       "id": "M95",
@@ -1704,17 +1820,15 @@
       "priority": "P2",
       "title": "Cache do provedor",
       "acceptance": "Opt-in por modelo e classificação de dados; medir cache hit, retenção e custo, inclusive armazenamento/escrita; desligamento testado.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "PENDING",
       "files": [
         "docs/engineering/PROVIDERS.md"
       ],
-      "tests": [
-        "tests/providers.test.js"
-      ],
+      "tests": [],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md"
       ],
-      "residual_risk": "cache de provedor não habilitado (opt-in futuro); sem medição"
+      "residual_risk": "rebaixado na reavaliação final: cache de provedor não está implementado (só decisão documentada de não habilitar); sem medição de hit/retenção/custo nem teste de desligamento"
     },
     {
       "id": "M97",
@@ -1752,7 +1866,7 @@
       "evidence": [
         "evals/README.md"
       ],
-      "residual_risk": "300 casos materializados com splits; execução real pendente"
+      "residual_risk": "300 casos/splits 180/60/60 e runner 300/300 no fake; IDs EV-CON-001..020 duplicados (280 únicos) — corrigir antes de declarar completo; execução real pendente"
     },
     {
       "id": "M99",
@@ -1763,8 +1877,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "groundedness de modelo real não medido (D2/D7); fake não mede"
     },
     {
       "id": "M100",
@@ -1775,8 +1892,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "relevância com rubrica/dupla revisão não executada (D7)"
     },
     {
       "id": "M101",
@@ -1787,8 +1907,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "taxa de alucinação de modelo real não medida (D2/D7)"
     },
     {
       "id": "M102",
@@ -1815,18 +1938,20 @@
       "priority": "P2",
       "title": "Métricas retrieval",
       "acceptance": "Recall@k, precision@k e latência sobre conjunto de relevância rotulado; comparar estratégias.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "evals/rag-benchmark.mjs",
         "docs/engineering/evidence/rag-benchmark.json"
       ],
       "tests": [
-        "tests/retrieval.test.js"
+        "tests/retrieval.test.js",
+        "evals/rag-benchmark.mjs"
       ],
       "evidence": [
+        "docs/engineering/evidence/rag-benchmark.json",
         "docs/engineering/EXECUTION_LOG.md"
       ],
-      "residual_risk": "corpus sintético rotulado; latência local, sem corpus real"
+      "residual_risk": "corpus sintético rotulado e latência local; corpus real é D8"
     },
     {
       "id": "M104",
@@ -1837,8 +1962,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "regressão entre modelos reais não executada (D2/D7)"
     },
     {
       "id": "M105",
@@ -1852,12 +1980,14 @@
         "public/app.js"
       ],
       "tests": [
-        "tests/conversations.test.js"
+        "tests/conversations.test.js",
+        "tests-dom/review-r16.dom.test.js"
       ],
       "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
       ],
-      "residual_risk": "feedback autenticado por sessão, comentário redigido"
+      "residual_risk": "feedback captura conversa certa e persiste (R16); exclusão de feedback segue delete de dados; vínculo formal a run_id pendente"
     },
     {
       "id": "M106",
@@ -1868,8 +1998,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "revisão humana estratificada não executada (D7)"
     },
     {
       "id": "M107",
@@ -1898,8 +2031,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem tracing OTel/exporter (D6)"
     },
     {
       "id": "M109",
@@ -1910,8 +2046,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem alertas nem responsável definido (D6)"
     },
     {
       "id": "M110",
@@ -1941,11 +2080,14 @@
       "files": [
         "server.js"
       ],
-      "tests": [],
-      "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+      "tests": [
+        "npm run security:runtime"
       ],
-      "residual_risk": "teste de processo pendente"
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SIGTERM gracioso medido (exit 0 em ~15ms com keep-alive ocioso); drenagem com geração longa e reserva pendente não medidas"
     },
     {
       "id": "M112",
@@ -1956,8 +2098,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem persistência/backup/restore (D4); estado em memória"
     },
     {
       "id": "M113",
@@ -1984,8 +2129,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "inventário parcial no threat model; política de privacidade aprovada pendente (D1/D4) antes de dados reais"
     },
     {
       "id": "M115",
@@ -1996,8 +2144,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "termos do provedor citados no threat model/DECISIONS; registro formal tier/país/idade/transferência e bloqueios pendentes (D1/D2)"
     },
     {
       "id": "M116",
@@ -2023,11 +2174,18 @@
       "priority": "P1",
       "title": "SBOM",
       "acceptance": "CycloneDX/SPDX por commit e imagem, inclui dependências transitivas e frontend; artefato revisável.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/generate-sbom.mjs",
+        "docs/engineering/evidence/sbom.cdx.json"
+      ],
+      "tests": [
+        "npm run sbom (CycloneDX 1.5, 216 componentes, determinístico)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SBOM do lock (prod+dev); SBOM por imagem e geração por commit no CI novo pendentes (sem Docker real)"
     },
     {
       "id": "M118",
@@ -2035,11 +2193,19 @@
       "priority": "P1",
       "title": "SAST",
       "acceptance": "CodeQL em PR, permissões mínimas e análise triada; achado alto/crítico bloqueado.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/sast-check.mjs",
+        "eslint.config.js"
+      ],
+      "tests": [
+        "npm run security:sast (26 arquivos, 0 fora da allowlist justificada)",
+        "npm run lint"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SAST próprio + ESLint core não substituem CodeQL em PR (D9); job security aguarda CI novo"
     },
     {
       "id": "M119",
@@ -2047,11 +2213,18 @@
       "priority": "P0",
       "title": "Secret scanning",
       "acceptance": "Confirmar no GitHub secret scanning/push protection; scanner local/CI com fixture sintética, sem registrar valores.",
-      "status": "PENDING",
-      "files": [],
-      "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/secret-scan.mjs",
+        ".gitignore"
+      ],
+      "tests": [
+        "npm run security:secret (92 arquivos + histórico, nenhum segredo real; fixture sintética allowlist por hash)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "secret scanning/push protection do GitHub não confirmados (config administrativa D9); scanner em CI aguarda CI novo"
     },
     {
       "id": "M120",
@@ -2064,11 +2237,14 @@
         "Dockerfile",
         ".dockerignore"
       ],
-      "tests": [],
-      "evidence": [
-        "docs/engineering/EXECUTION_LOG.md"
+      "tests": [
+        "npm run security:runtime"
       ],
-      "residual_risk": "docker build/scan não executados (sem Docker no ambiente)"
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "Dockerfile multi-stage não-root validado estaticamente + runtime simulado como nobody; build/scan/digest reais NÃO executados (sem Docker)"
     },
     {
       "id": "M121",
@@ -2079,8 +2255,11 @@
       "status": "PENDING",
       "files": [],
       "tests": [],
-      "evidence": [],
-      "residual_risk": ""
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem ambientes separados/staging (D6); preview Vercel automático é risco registrado, não staging"
     },
     {
       "id": "M122",
@@ -2098,5 +2277,19 @@
       ],
       "residual_risk": "rollback não exercitado"
     }
-  ]
+  ],
+  "reassessment": {
+    "date": "2026-12-25",
+    "note": "Reavaliação final item a item com evidências locais/CI reportado; nada promovido que dependa de CI novo, browser real, Docker real, modelo real ou decisão D1-D10. Ver FINAL_ENGINEERING_REPORT.md.",
+    "counts_before": {
+      "VERIFIED_COMPLETE": 13,
+      "IMPLEMENTED_UNVERIFIED": 88,
+      "PENDING": 21
+    },
+    "counts_after": {
+      "IMPLEMENTED_UNVERIFIED": 75,
+      "VERIFIED_COMPLETE": 31,
+      "PENDING": 16
+    }
+  }
 }

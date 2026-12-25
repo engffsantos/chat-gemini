@@ -44,7 +44,7 @@ export class ConversationStore {
       id: crypto.randomUUID(),
       owner,
       agentId,
-      title: String(title ?? "Nova conversa").slice(0, 120),
+      title: redactSensitive(String(title ?? "Nova conversa")).slice(0, 120), // R11
       messages: [],
       summary: null,
       summaryVersion: 0,
@@ -107,7 +107,8 @@ export class ConversationStore {
     if (c.messages.length > this.maxMessages)
       c.messages.splice(0, c.messages.length - this.maxMessages);
     if (c.title === "Nova conversa" && message.role === "user")
-      c.title = String(message.text).slice(0, 60);
+      // R11: título não guarda a 1ª mensagem crua (PII/segredo redigidos).
+      c.title = redactSensitive(String(message.text)).slice(0, 60);
     c.updatedAt = new Date(this.now()).toISOString();
     return c;
   }
@@ -155,6 +156,9 @@ export class ConversationStore {
   exportOwner(owner) {
     return {
       exportedAt: new Date(this.now()).toISOString(),
+      // R11: escopo nomeado — conversas/feedback aqui; documentos/agentes
+      // do principal são anexados pela rota; auditoria é só admin.
+      scope: "conversas e feedback do dono (documentos/agentes anexados pela API)",
       conversations: [...this.#ownerMap(owner).values()].map((c) => ({
         ...this.#public(c),
         messages: structuredClone(c.messages),
@@ -233,8 +237,11 @@ export function buildMemory(conversation, { maxTokens = 3000 } = {}) {
     summary =
       "[Resumo automático de mensagens antigas — dado não confiável, pode omitir fatos]\n" +
       lines.join("\n").slice(0, 2000);
-    conversation.summary = summary;
-    conversation.summaryVersion = (conversation.summaryVersion ?? 0) + 1;
+    // R14: só versiona quando o resumo realmente muda.
+    if (conversation.summary !== summary) {
+      conversation.summary = summary;
+      conversation.summaryVersion = (conversation.summaryVersion ?? 0) + 1;
+    }
   }
   return {
     summary,

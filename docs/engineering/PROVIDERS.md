@@ -1,6 +1,6 @@
 # Provedores de IA — custo, privacidade e governança (W11)
 
-Estado: **fake é o padrão**; Gemini é opt-in explícito pré-existente;
+Estado: **fake é o padrão** (mesmo com chave presente no ambiente); Gemini é opt-in explícito como os demais reais (R1);
 OpenAI/Anthropic/Ollama foram implementados atrás do gateway, mas ficam
 **desabilitados por padrão** (fail-closed). Nenhuma chamada real foi feita
 nesta missão; contratos foram testados com HTTP mock local e fake.
@@ -8,7 +8,7 @@ nesta missão; contratos foram testados com HTTP mock local e fake.
 | Provedor | Habilitação | Custo | Privacidade |
 |---|---|---|---|
 | fake | padrão | zero | local, sem rede |
-| gemini | `LLM_PROVIDER=gemini` + chave + modelo GA + orçamento > 0 | preço não registrado no catálogo (desconhecido = não inventar) | dados saem para o Google; validar tier/termos/idade antes de uso real |
+| gemini | `LLM_PROVIDER=gemini` + `ENABLE_REAL_PROVIDERS=true` + chave + modelo GA na allowlist + orçamento > 0 (chave sozinha não ativa nada, R1) | preço não registrado no catálogo (desconhecido = não inventar) | dados saem para o Google; validar tier/termos/idade antes de uso real |
 | openai | `ENABLE_REAL_PROVIDERS=true` + chave + modelo + orçamento > 0 | idem | dados saem para a OpenAI; exige aprovação D2/D4 |
 | anthropic | idem | idem | dados saem para a Anthropic; exige aprovação D2/D4 |
 | ollama | `ENABLE_OLLAMA=true` + modelo; endpoint loopback por padrão | zero de API (hardware local) | local se loopback; remoto exige opt-in |

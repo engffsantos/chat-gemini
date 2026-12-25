@@ -24,10 +24,20 @@ test("gateway: orçamento zero bloqueia provedor real antes da chamada", async (
   assert.equal(called, false);
 });
 
-test("gateway: timeout mapeia TIMEOUT e libera slot", async () => {
-  const slow = { name: "fake", generate: () => new Promise(() => {}) };
+test("gateway: timeout mapeia TIMEOUT e slot só libera quando a chamada assenta (R8)", async () => {
+  let release;
+  const slow = {
+    name: "fake",
+    generate: () =>
+      new Promise((r) => {
+        release = () => r({ text: "tarde", usage: {} });
+      }),
+  };
   const gw = new LlmGateway(slow, { timeoutMs: 50, maxConcurrent: 1 });
   await assert.rejects(gw.generate(req), /TIMEOUT/);
+  assert.equal(gw.inFlight, 1, "vaga ocupada enquanto o provedor não assenta");
+  release();
+  await new Promise((r) => setTimeout(r, 10));
   assert.equal(gw.inFlight, 0);
 });
 
