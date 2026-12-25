@@ -1,0 +1,14 @@
+# Segredos e ambiente local — nunca versionar
+.env
+.env.*
+!.env.example
+
+# Dependências e artefatos
+node_modules/
+coverage/
+dist/
+
+# Logs e temporários
+*.log
+npm-debug.log*
+.DS_Store
