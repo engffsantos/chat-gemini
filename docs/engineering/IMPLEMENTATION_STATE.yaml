@@ -38,7 +38,7 @@ tests:
   coverage_branch_percent: 79.04
 blocked:
   - id: M35
-    reason: "npm audit retornou 403 policy_denied neste ambiente; SCA completa pendente"
+    reason: "CI remoto auditou e achou 5 vulnerabilidades; correcoes aplicadas localmente (express 5.3.0, overrides protobufjs/ws), aguardando reexecucao do CI para confirmar"
 decisions_pending: # defaults seguros locais em FINAL_ENGINEERING_REPORT.md
   - D1_publico_alvo_e_elegibilidade
   - D2_modelo_ga_e_orcamento_real
@@ -50,5 +50,5 @@ decisions_pending: # defaults seguros locais em FINAL_ENGINEERING_REPORT.md
   - D8_expansao_rag_multiagente_provedores
   - D9_protecao_main_ci_scanners
   - D10_advisories_e_browser
-next_action: "revisao das correcoes W7-W11 pelo pai; push agrupado somente apos aprovacao; validacao externa (browser/CI/SCA/provedor real) pendente"
+next_action: "subir package.json/package-lock.json e docs alterados; reexecutar CI e confirmar npm audit; validacao externa (browser/provedor real) pendente"
 last_updated: "2026-12-25"

@@ -213,3 +213,22 @@
 - Testes: 58/58 (13 novos em `tests/review-w7-w11.test.js`), lint limpo,
   evals fake 300/300, benchmark regravado, cobertura linhas 92,69% /
   branches 79,04%. Rastreabilidade: 13/88/21. Sem push/deploy/chamada real.
+
+## 2026-12-25 — CI remoto e correção de dependências (SCA/M35)
+
+- Fernando commitou `.github/workflows/ci.yml` na branch (5caaab2); CI real
+  no GitHub: instalação, lint, testes 58/58, cobertura 92,72%/79,23%,
+  rastreabilidade 122 e evals fake 300/300 PASS; `npm audit` FAIL com 5
+  vulnerabilidades (crítica proxy-addr; altas body-parser, protobufjs, ws;
+  moderada qs). Audit local segue 403 policy_denied neste ambiente, então a
+  correção usou os dados do CI e `npm view`.
+- Correção: `express` 5.2.1 -> 5.3.0 (traz proxy-addr 2.0.8, body-parser
+  2.4.0 e qs 6.17.2); overrides npm `protobufjs ^7.6.6` e `ws ^8.23.4`
+  (mesmo major, sem saltar `@google/genai` 1.52.0 para a v3 sem teste contra
+  API real, proibido nesta missão). Resultado no lock: proxy-addr 2.0.7 ->
+  2.0.8, body-parser 2.2.2 -> 2.4.0, qs 6.15.1 -> 6.17.2, protobufjs
+  7.5.6 -> 7.6.6, ws 8.20.0 -> 8.23.4.
+- Verificação local: `npm ci --ignore-scripts` em cópia limpa OK, testes
+  58/58, lint limpo, rastreabilidade OK, evals fake 300/300. CI remoto ainda
+  não reexecutou após a correção: nenhum PASS remoto declarado; M35 segue
+  pendente de confirmação do audit no GitHub.
