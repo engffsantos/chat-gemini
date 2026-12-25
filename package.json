@@ -1,15 +1,31 @@
 {
-  "name": "chat-gemini-txt",
-  "version": "1.0.0",
-  "description": "Chat local simples com Gemini API e contexto em arquivo",
-  "type": "module",
-  "main": "server.js",
-  "scripts": {
-    "dev": "node server.js"
-  },
   "dependencies": {
-    "@google/genai": "latest",
-    "dotenv": "latest",
-    "express": "latest"
-  }
+    "@google/genai": "1.52.0",
+    "dompurify": "3.5.2",
+    "dotenv": "17.4.2",
+    "express": "5.2.1",
+    "marked": "18.4.4"
+  },
+  "description": "Chat local simples com Gemini API e contexto em arquivo",
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "prettier": "3.10.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "chat-gemini-txt",
+  "scripts": {
+    "dev": "node server.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "validate:traceability": "node scripts/validate-traceability.mjs"
+  },
+  "type": "module",
+  "version": "1.1.0"
 }
