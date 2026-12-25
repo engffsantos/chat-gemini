@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - feat/engineering-roadmap-v2-implementation
+  pull_request:
+    branches:
+      - main
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Node 24 / fake provider
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/engineering-roadmap-v2-implementation')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      LLM_PROVIDER: fake
+      ENABLE_REAL_PROVIDERS: 'false'
+      ENABLE_OLLAMA: 'false'
+      MAX_TOKENS_PER_DAY: '0'
+      FALLBACK_PROVIDERS: ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Automated tests
+        run: npm test
+      - name: Native test coverage
+        run: node --test --experimental-test-coverage tests/*.test.js
+      - name: Validate M1-M122 traceability
+        run: npm run validate:traceability
+      - name: Validate 300 deterministic fake Evals
+        shell: bash
+        run: |
+          set -euo pipefail
+          node evals/run-evals.mjs | tee "$RUNNER_TEMP/fake-evals.log"
+          grep -Fx 'Evals fake: 300/300 passaram (harness determinístico; não mede LLM real).' "$RUNNER_TEMP/fake-evals.log"
+      - name: Dependency security audit
+        if: ${{ !cancelled() }}
+        run: npm audit
