@@ -2,6 +2,7 @@ import express from "express";
 import { rateLimit as expressRateLimit } from "express-rate-limit";
 import path from "node:path";
 import crypto from "node:crypto";
+import { loadConfig } from "./config.js";
 import { ContextService } from "./services/context.js";
 import { buildPrompt } from "./services/prompt.js";
 import { SessionStore, parseCookies, sessionCookie } from "./services/sessions.js";
@@ -902,4 +903,37 @@ export function createApp(config, overrides = {}) {
     return fail(res, 500, "INTERNAL", "Erro interno.");
   });
   return app;
+}
+
+// Vercel detects src/app.js as its Express entry point. Keep the existing
+// createApp factory unchanged for local execution and tests. Hosted demos
+// require app credentials even when the platform provides its own access gate.
+export function createHostedApp(env = process.env) {
+  const allowedHosts = [
+    env.ALLOWED_HOSTS,
+    env.VERCEL_URL,
+    env.VERCEL_BRANCH_URL,
+    env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter(Boolean)
+    .join(",");
+  return createApp(
+    loadConfig({
+      ...env,
+      HOST: "0.0.0.0",
+      COOKIE_SECURE: "true",
+      ALLOWED_HOSTS: allowedHosts,
+      LLM_PROVIDER: "fake",
+      ENABLE_REAL_PROVIDERS: "false",
+      ENABLE_OLLAMA: "false",
+      MAX_TOKENS_PER_DAY: "0",
+      FALLBACK_PROVIDERS: "",
+    }),
+  );
+}
+
+let hostedApp;
+export default function hostedHandler(req, res) {
+  hostedApp ??= createHostedApp();
+  return hostedApp(req, res);
 }

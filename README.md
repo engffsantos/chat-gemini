@@ -6,7 +6,7 @@ Chat de IA educacional e local, construído em JavaScript (Node.js + Express), q
 
 ## Executar localmente (sem custo de IA)
 
-Requisitos: Node.js 24 recomendado (versão do CI; o projeto declara Node.js >= 22), npm e Git. A instalação de dependências exige acesso ao registro npm; o provedor fake não consulta APIs de IA.
+Requisitos: Node.js 24 (versão do CI e runtime fixado para hospedagem), npm e Git. A instalação de dependências exige acesso ao registro npm; o provedor fake não consulta APIs de IA.
 
 ```bash
 git clone https://github.com/engffsantos/chat-gemini.git
@@ -17,8 +17,6 @@ LLM_PROVIDER=fake HOST=127.0.0.1 ENABLE_REAL_PROVIDERS=false ENABLE_OLLAMA=false
 ```
 
 Abra <http://127.0.0.1:3000> (porta padrão). Teste a pergunta **Qual o preço do Item A?** A resposta é simulada de forma determinística e baseada no contexto local. A presença de uma chave Gemini no ambiente não ativa o provedor real.
-
-Antes do merge, selecione a branch `feat/engineering-roadmap-v2-implementation` após clonar.
 
 ## Base de conhecimento
 
@@ -104,6 +102,9 @@ docs/engineering/     arquitetura, decisões, requisitos e evidências
 ```
 
 ## Limitações e publicação
+
+Para uma demonstração privada autorizada na Vercel, mantenha Vercel Authentication em **All Deployments** e provisionamento manual. O handler hospedado exige `APP_ACCESS_TOKEN` e `APP_ADMIN_TOKEN` distintos, cookies seguros e hosts conhecidos através das variáveis oficiais da Vercel ou `ALLOWED_HOSTS`. Ele força o provedor fake, sem fallback real nem orçamento de tokens. Os tokens devem ser cadastrados como segredos no painel, não no GitHub. O estado em memória é efêmero e pode variar entre instâncias serverless; não é uma aplicação multiusuário ou pronta para produção comercial.
+
 
 - Estado de sessão, catálogo, versões e controles de consumo em memória; reiniciar o servidor pode perder esse estado. Não há persistência em banco homologada.
 - Single-user local, sem OIDC, sem isolamento multiempresa comprovado; tokens não representam usuários individuais.

@@ -16,7 +16,7 @@
     "prettier": "3.10.3"
   },
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "license": "MIT",
   "main": "server.js",
