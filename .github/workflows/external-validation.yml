@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feat/engineering-roadmap-v2-implementation
+      - fix/vercel-protected-entrypoint
+      - main
 
 permissions:
   contents: read
@@ -70,8 +72,8 @@ jobs:
           persist-credentials: false
       - name: Build local image and record IDs
         run: |
-          docker pull node:22-alpine
-          docker image inspect node:22-alpine --format '{{json .RepoDigests}}'
+          docker pull node:24-alpine
+          docker image inspect node:24-alpine --format '{{json .RepoDigests}}'
           docker build --pull=false -t chat-gemini:d10 .
           docker image inspect chat-gemini:d10 --format '{{.Id}} {{.Config.User}}'
           test "$(docker image inspect chat-gemini:d10 --format '{{.Config.User}}')" = node

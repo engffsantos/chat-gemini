@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feat/engineering-roadmap-v2-implementation
+      - fix/vercel-protected-entrypoint
+      - main
   pull_request:
     branches:
       - main
@@ -15,7 +17,7 @@ permissions:
 jobs:
   validate:
     name: Node 24 / fake provider
-    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/engineering-roadmap-v2-implementation')
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
