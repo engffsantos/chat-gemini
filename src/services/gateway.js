@@ -1,0 +1,252 @@
+import { estimateTokens } from "./prompt.js";
+
+// Gateway de inferência: timeout, concorrência global, ledger de tokens com
+// reserva prévia e orçamento diário fail-closed para provedor real, retry
+// limitado só em erro transitório, circuit breaker por provedor, fallback
+// somente para provedores pré-autorizados e ferramentas negadas por padrão
+// (W11/M50/M85/M86/M87). Fake não consome orçamento.
+const TRANSIENT = new Set(["QUOTA", "UPSTREAM", "TIMEOUT"]);
+// Elegíveis a fallback (M9): inclui circuito aberto do primário.
+const FALLBACK_ELIGIBLE = new Set([...TRANSIENT, "CIRCUIT_OPEN"]);
+const coded = (code) => Object.assign(new Error(code), { code });
+
+export class LlmGateway {
+  constructor(
+    provider,
+    {
+      timeoutMs = 30_000,
+      maxConcurrent = 4,
+      maxTokensPerDay = 0,
+      now = () => Date.now(),
+      maxRetries = 0,
+      retryBaseMs = 250,
+      sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+      circuitThreshold = 5,
+      circuitCooldownMs = 60_000,
+      fallbackProviders = [],
+      allowFallback = false,
+      allowTools = false,
+    } = {},
+  ) {
+    this.provider = provider;
+    this.timeoutMs = timeoutMs;
+    this.maxConcurrent = maxConcurrent;
+    this.maxTokensPerDay = maxTokensPerDay;
+    this.now = now;
+    this.maxRetries = maxRetries;
+    this.retryBaseMs = retryBaseMs;
+    this.sleep = sleep;
+    this.circuitThreshold = circuitThreshold;
+    this.circuitCooldownMs = circuitCooldownMs;
+    this.fallbackProviders = fallbackProviders;
+    this.allowFallback = allowFallback === true;
+    this.allowTools = allowTools === true;
+    this.circuits = new Map(); // provider name -> {failures, openUntil}
+    this.inFlight = 0;
+    this.ledger = {
+      day: this.#day(),
+      reservedTokens: 0,
+      actualTokens: 0,
+      calls: 0,
+      rejected: 0,
+      fallbacks: 0,
+      retries: 0,
+    };
+  }
+
+  #day() {
+    return new Date(this.now()).toISOString().slice(0, 10);
+  }
+
+  #rollDay() {
+    const day = this.#day();
+    if (day !== this.ledger.day)
+      this.ledger = {
+        day,
+        reservedTokens: 0,
+        actualTokens: 0,
+        calls: 0,
+        rejected: 0,
+        fallbacks: 0,
+        retries: 0,
+      };
+  }
+
+  #circuitOpen(name) {
+    const circuit = this.circuits.get(name);
+    return circuit && circuit.openUntil > this.now();
+  }
+
+  #recordFailure(name) {
+    const circuit = this.circuits.get(name) ?? { failures: 0, openUntil: 0 };
+    circuit.failures += 1;
+    if (circuit.failures >= this.circuitThreshold)
+      circuit.openUntil = this.now() + this.circuitCooldownMs;
+    this.circuits.set(name, circuit);
+  }
+
+  #reserve(provider, estimate) {
+    if (provider.name === "fake" || provider.name === "ollama") return false;
+    if (this.maxTokensPerDay <= 0 || this.ledger.reservedTokens + estimate > this.maxTokensPerDay) {
+      this.ledger.rejected += 1;
+      throw coded("BUDGET");
+    }
+    this.ledger.reservedTokens += estimate;
+    return true;
+  }
+
+  async #attempt(
+    provider,
+    { systemInstruction, messages, maxOutputTokens, temperature, model, signal, estimate },
+  ) {
+    if (this.#circuitOpen(provider.name)) throw coded("CIRCUIT_OPEN");
+    const isReal = this.#reserve(provider, estimate);
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, this.timeoutMs);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener?.("abort", onAbort, { once: true });
+    try {
+      const result = await Promise.race([
+        provider.generate({
+          systemInstruction,
+          messages,
+          maxOutputTokens,
+          temperature,
+          model,
+          signal: controller.signal,
+        }),
+        new Promise((_, reject) =>
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(coded(timedOut ? "TIMEOUT" : "ABORTED")),
+            { once: true },
+          ),
+        ),
+      ]);
+      this.ledger.calls += 1;
+      const actual = (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0);
+      this.ledger.actualTokens += actual;
+      if (isReal && actual > estimate) this.ledger.reservedTokens += actual - estimate;
+      this.circuits.delete(provider.name);
+      return { ...result, provider: provider.name };
+    } catch (error) {
+      const normalized = error?.code ? error : coded("UPSTREAM");
+      if (TRANSIENT.has(normalized.code)) this.#recordFailure(provider.name);
+      throw normalized;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener?.("abort", onAbort);
+    }
+  }
+
+  // Sleep abortável (M9): cancelamento durante o backoff interrompe na hora,
+  // sem esperar o delay nem disparar nova tentativa.
+  async #sleepAbortable(ms, signal) {
+    if (signal?.aborted) throw coded("ABORTED");
+    if (!signal?.addEventListener) return this.sleep(ms);
+    let onAbort;
+    try {
+      await Promise.race([
+        this.sleep(ms),
+        new Promise((_, reject) => {
+          onAbort = () => reject(coded("ABORTED"));
+          signal.addEventListener("abort", onAbort, { once: true });
+        }),
+      ]);
+    } finally {
+      if (onAbort) signal.removeEventListener?.("abort", onAbort);
+    }
+    if (signal.aborted) throw coded("ABORTED");
+  }
+
+  async #withRetries(provider, request) {
+    let lastError;
+    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      if (request.signal?.aborted) throw coded("ABORTED");
+      try {
+        return await this.#attempt(provider, request);
+      } catch (error) {
+        lastError = error;
+        const retryable = TRANSIENT.has(error.code) && error.code !== "TIMEOUT";
+        if (!retryable || attempt === this.maxRetries) throw error;
+        if (request.signal?.aborted) throw coded("ABORTED");
+        this.ledger.retries += 1;
+        const delay = Math.min(error.retryAfterMs ?? this.retryBaseMs * 2 ** attempt, 5000);
+        await this.#sleepAbortable(delay, request.signal);
+      }
+    }
+    throw lastError;
+  }
+
+  // allowedProviders (M3): undefined/null = sem restrição de agente;
+  // [] = nenhum provedor permitido (fail-closed); lista = só esses, na
+  // ordem primário -> fallbacks pré-autorizados. O resultado carrega o
+  // provedor que realmente respondeu (result.provider).
+  async generate({
+    systemInstruction,
+    messages,
+    maxOutputTokens = 1024,
+    temperature,
+    model,
+    signal,
+    tools,
+    allowedProviders,
+  }) {
+    this.#rollDay();
+    if (tools?.length && !this.allowTools) {
+      this.ledger.rejected += 1;
+      throw coded("TOOLS_DENIED");
+    }
+    if (signal?.aborted) throw coded("ABORTED");
+    const chain = [this.provider, ...(this.allowFallback ? this.fallbackProviders : [])];
+    const permitted =
+      allowedProviders === undefined || allowedProviders === null
+        ? chain
+        : chain.filter((p) => allowedProviders.includes(p.name));
+    if (!permitted.length) {
+      this.ledger.rejected += 1;
+      throw coded("PROVIDER_DENIED");
+    }
+    if (this.inFlight >= this.maxConcurrent) {
+      this.ledger.rejected += 1;
+      throw coded("CONCURRENCY");
+    }
+    const estimate =
+      estimateTokens(systemInstruction + messages.map((m) => m.text).join("")) + maxOutputTokens;
+    const request = {
+      systemInstruction,
+      messages,
+      maxOutputTokens,
+      temperature,
+      model,
+      signal,
+      estimate,
+    };
+    this.inFlight += 1;
+    try {
+      let lastError = null;
+      for (let i = 0; i < permitted.length; i++) {
+        if (signal?.aborted) throw coded("ABORTED");
+        try {
+          const result = await this.#withRetries(permitted[i], request);
+          if (i > 0) this.ledger.fallbacks += 1;
+          return i > 0 ? { ...result, fallbackFrom: permitted[0].name } : result;
+        } catch (error) {
+          lastError = error;
+          // Fallback governado: só transitório/circuito aberto, só
+          // pré-autorizado e permitido pelo agente; nunca em orçamento,
+          // cancelamento ou negação (M3/M9). Cada tentativa reserva orçamento.
+          const canFallback = FALLBACK_ELIGIBLE.has(error.code) && i < permitted.length - 1;
+          if (!canFallback) throw error;
+        }
+      }
+      throw lastError;
+    } finally {
+      this.inFlight -= 1;
+    }
+  }
+}
