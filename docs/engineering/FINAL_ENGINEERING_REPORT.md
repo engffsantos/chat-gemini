@@ -3,18 +3,20 @@
 Data: 2026-12-25 (reavaliação final) · Branch local
 `feat/engineering-roadmap-v2-implementation` · Baseline `main` 65f93f2 ·
 **Sem push nesta rodada, sem merge em main, sem deploy, sem chamada real de
-IA e sem credencial real.** Decisões D1–D10 seguem abertas
-(`DECISIONS-D1-D10.md`, com Apêndices A/B da revisão independente R1–R20).
+IA e sem credencial real.** Decisões D1–D10 aprovadas por Fernando em
+2026-12-25, todas na alternativa recomendada (`DECISIONS-D1-D10.md`, com
+Apêndices A/B da revisão independente R1–R20); ações administrativas de
+D6/D9 (preview Vercel, proteção de `main`, scanners) seguem pendentes dele.
 
 ## Classificação honesta do estado
 
 | Dimensão                    | Estado               | Evidência / limite                                                                                                                                                                                                                                                                                              |
 | --------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DOCUMENTATION               | Parcial              | Auditoria/roadmap/arquitetura/ADRs/threat model/evals/runbook/providers/decisões/este relatório existem; ADRs e D1–D10 **não aprovados** pelo proprietário.                                                                                                                                                     |
+| DOCUMENTATION               | Parcial              | Auditoria/roadmap/arquitetura/ADRs/threat model/evals/runbook/providers/decisões/este relatório existem; D1–D10 aprovados pelo proprietário em 2026-12-25; ADRs ainda não aprovados.                                                                                                                            |
 | IMPLEMENTATION              | Parcial              | W0–W11 implementadas localmente no escopo seguro; 16 requisitos seguem PENDING (lista abaixo).                                                                                                                                                                                                                  |
 | LOCALLY_VERIFIED            | Sim, no escopo local | `npm test` **88/88**, lint limpo, `validate:traceability` OK, E2E DOM jsdom **13/13**, axe/jsdom **0 violações** (4 testes), evals fake **300/300**, DAST local **40/40**, SAST **0 fora da allowlist**, secret scan limpo, carga 20 sessões/100 chats p95 ~260–276 ms com isolamento, benchmark RAG sintético. |
 | EXTERNAL_VALIDATION_PENDING | Sim                  | CI novo sobre o estado atual, E2E em navegador real (Playwright), build/scan/digest Docker, ZAP/CodeQL/secret scanning do GitHub, proteção de `main`, provedor/modelo real, revisão humana e leitor de tela **não executados**.                                                                                 |
-| PRODUCTION_READY            | **Não**              | Gate G6 BLOCKED; D1–D10 abertas; sem TLS/hospedagem/SLO/persistência/OIDC validados; preview Vercel automático é risco aberto (abaixo).                                                                                                                                                                         |
+| PRODUCTION_READY            | **Não**              | Gate G6 BLOCKED; D1–D10 aprovadas como uso local sem deploy; sem TLS/hospedagem/SLO/persistência/OIDC validados; preview Vercel automático é risco aberto (abaixo).                                                                                                                                             |
 
 ## Rastreabilidade reavaliada item a item (122 requisitos)
 
@@ -124,7 +126,7 @@ matriz (quase todos dependem de D1–D10, modelo real ou hospedagem).
 | G4a gateway           | PARTIAL     | Gateway completo local (orçamento/retry/circuit/fallback/tools); ledger em memória, usage real pendente.                                          |
 | G4 evals              | PARTIAL     | Fake 300/300 e dataset materializado (IDs duplicados a corrigir); avaliação real não autorizada (D7).                                             |
 | G5 operação/Docker    | PARTIAL     | Dockerfile/runbook/runtime simulado; build/scan/digest não executados.                                                                            |
-| G6 publicação         | **BLOCKED** | Sem deploy aprovado, sem validação externa completa, D1–D10 abertas, risco Vercel aberto. Não production-ready.                                   |
+| G6 publicação         | **BLOCKED** | Sem deploy por decisão (D6=A), sem validação externa completa, risco Vercel aberto até ação de Fernando. Não production-ready.                    |
 | G7a conhecimento      | PARTIAL     | Catálogo/ACL/citações locais verificados; sem persistência/OIDC.                                                                                  |
 | G7b RAG               | PARTIAL     | BM25 com benchmark sintético; sem corpus/modelo semântico real.                                                                                   |
 | G7c agentes           | PARTIAL     | Agentes versionados/templates/políticas locais; registro em memória.                                                                              |
@@ -251,20 +253,22 @@ são configuração administrativa do GitHub (D9), não trecho de workflow.
 | W10 UX          | Múltiplas conversas, memória com resumo marcado não confiável, SSE com cancelamento, feedback/export/delete, painel de consumo, alvo WCAG 2.2 AA sem declarar conformidade.                           | G7d PARTIAL |
 | W11 provedores  | OpenAI/Anthropic/Ollama/Gemini atrás do gateway, desabilitados por padrão (opt-in explícito, R1), contrato mock, retry/circuit/fallback governado, tools negadas.                                     | G7 PARTIAL  |
 
-## Defaults seguros D1–D10 (reversíveis; decisão final do proprietário)
+## Decisões D1–D10 aprovadas (2026-12-25, Fernando; reversíveis por nova decisão)
 
-Detalhe e alternativas em `DECISIONS-D1-D10.md`. Em uma linha cada: D1 uso
+Aprovadas como estão, na alternativa recomendada. Detalhe, alternativas e
+registro em `DECISIONS-D1-D10.md`. Em uma linha cada: D1 uso
 local/privado adulto; D2 fake padrão, reais desabilitados, orçamento zero;
 D3 single-user local, token ≠ identidade, multiusuário recusado sem OIDC;
 D4 efêmero em memória com TTL/export/delete; D5 Node ≥22 sem dependência
 nova sem avaliação; D6 sem deploy/loopback; D7 metas como referência, sem
-aprovar produção; D8 BM25 local, expansão opt-in; D9 nada remoto alterado;
+aprovar produção; D8 BM25 local, expansão opt-in; D9 proteção de `main` e
+scanners (configuração pendente de Fernando, nada remoto alterado);
 D10 SCA/DAST/E2E/axe antes de qualquer exposição.
 
 ## Pendências externas restantes (fora desta missão)
 
-1. Fernando decidir D1–D10 (ou confirmar defaults) e a mitigação do preview
-   Vercel — antes de qualquer exposição nova.
+1. D1–D10 aprovadas (2026-12-25). Falta Fernando executar a mitigação do
+   preview Vercel (D6) — antes de qualquer exposição nova.
 2. Reconciliar branch local × remota e workflow (acima); autorizar push;
    rodar CI novo com jobs `e2e`/`security`; corrigir IDs duplicados do
    dataset (M98) e decidir dívida `format:check` (19 arquivos).

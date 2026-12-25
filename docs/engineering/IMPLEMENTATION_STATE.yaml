@@ -55,23 +55,32 @@ tests:
   ci_github: "verde em b8efda4 no estado 58/58 (reportado); CI novo pendente"
 blocked:
   - id: G6
-    reason: "publicacao bloqueada: D1-D10 abertas, validacao externa incompleta, preview Vercel automatico sem mitigacao aprovada (config intocada)"
+    reason: "publicacao bloqueada: D1-D10 aprovadas como sem deploy/loopback (D6=A), validacao externa incompleta (D10), preview Vercel automatico ainda ligado e protecao de main nao configurada (acoes de Fernando)"
   - id: ci_novo
     reason: "branch local divergiu da remota (merge-base 65f93f2) e ci.yml local regride vs workflow remoto 5caaab2; reconciliar antes de push; trecho e2e/security no FINAL_ENGINEERING_REPORT.md"
   - id: browser_real
     reason: "Playwright specs prontas; download Chromium timeout cdn.playwright.dev neste ambiente"
   - id: docker_real
     reason: "sem docker/podman neste ambiente; build/scan/digest nao executados"
-decisions_pending: # defaults seguros locais em FINAL_ENGINEERING_REPORT.md / DECISIONS-D1-D10.md
-  - D1_publico_alvo_e_elegibilidade
-  - D2_modelo_ga_e_orcamento_real
-  - D3_identidade_oidc_ou_login_local
-  - D4_dados_retencao_privacidade
-  - D5_runtime_e_dependencias
-  - D6_hospedagem_slo
-  - D7_metas_evals_producao
-  - D8_expansao_rag_multiagente_provedores
-  - D9_protecao_main_ci_scanners
-  - D10_advisories_e_browser
-next_action: "Fernando: decidir D1-D10 + mitigacao Vercel; reconciliar branch/workflow e autorizar push; CI novo com jobs e2e/security; corrigir IDs duplicados M98; decidir divida format:check"
+decisions_pending: [] # D1-D10 aprovadas; ver decisions_approved
+decisions_approved: # DECISIONS-D1-D10.md, secao "Registro de aprovacao"
+  approved_by: Fernando
+  approved_on: "2026-12-25"
+  choice: "alternativa recomendada (A) em todas, sem alteracao"
+  items:
+    D1_publico_alvo_e_elegibilidade: "A: local/privado adulto; aula so com fake/Ollama local"
+    D2_modelo_ga_e_orcamento_real: "A: fake padrao, reais desabilitados, orcamento zero"
+    D3_identidade_oidc_ou_login_local: "A: single-user local; OIDC so com mais de uma pessoa"
+    D4_dados_retencao_privacidade: "A: efemero em memoria, TTL, export/delete"
+    D5_runtime_e_dependencias: "A: Node >=22 + JS ESM, sem dependencia nova sem avaliacao"
+    D6_hospedagem_slo: "A: sem deploy, loopback"
+    D7_metas_evals_producao: "A: metas como referencia; eval real antes de usuario externo"
+    D8_expansao_rag_multiagente_provedores: "A: BM25 local, agentes opt-in, tools negadas"
+    D9_protecao_main_ci_scanners: "A: main protegida, checks obrigatorios, scanners"
+    D10_advisories_e_browser: "A: secret scanning, SCA, E2E, axe, DAST antes de exposicao"
+owner_admin_actions_pending: # configuracao fora do codigo; nao executada nesta branch
+  - "D6: desligar previews automaticos da Vercel (ou deploy so sob demanda) e higiene de deployments/envs de preview"
+  - "D9: proteger main, exigir CI verde, ligar secret scanning/push protection e Dependabot no GitHub"
+  - "D10: validacao externa (secret scanning, SCA, E2E navegador, axe, DAST) antes de qualquer exposicao"
+next_action: "Fernando: acoes administrativas de D6/D9 (preview Vercel, protecao de main, scanners); reconciliar branch/workflow; CI novo com jobs e2e/security"
 last_updated: "2026-12-25"

@@ -1,9 +1,32 @@
-# Decisões D1–D10 — chat-gemini (propostas para o proprietário)
+# Decisões D1–D10 — chat-gemini (aprovadas pelo proprietário)
 
 Data: 2026-12-25 · Branch `feat/engineering-roadmap-v2-implementation`
-(PR #3 draft; `main` intacta) · Estado: **nenhuma decisão aprovada** —
-este documento registra alternativas e recomendações para Fernando decidir.
-Nada aqui autoriza deploy, merge, provedor real, dado real ou gasto.
+(PR #3 draft; `main` intacta) · Estado: **D1–D10 aprovadas por Fernando
+em 2026-12-25**, cada uma na alternativa recomendada (default seguro), sem
+alteração. O documento mantém as alternativas e os gatilhos para revisitar.
+As decisões aprovadas continuam conservadoras: nada aqui autoriza deploy,
+merge, provedor real, dado real ou gasto.
+
+## Registro de aprovação (2026-12-25)
+
+Fernando aprovou as 10 recomendações como estão ("Aprovar as 10",
+2026-12-25). Mudar qualquer uma exige nova decisão dele, registrada aqui.
+
+| Decisão                | Alternativa aprovada                                                                              | Ação administrativa pendente de Fernando                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| D1 público             | A. Local/privado, adulto. Aula só com provedor fake ou Ollama local, nunca com chave real         | —                                                                                                           |
+| D2 modelo/orçamento    | A. Fake padrão, reais desabilitados, orçamento zero                                               | —                                                                                                           |
+| D3 identidade          | A. Single-user local; token não é identidade; OIDC só quando houver mais de uma pessoa            | —                                                                                                           |
+| D4 dados               | A. Efêmero em memória, TTL curto, export/delete; banco só com retenção escrita                    | —                                                                                                           |
+| D5 runtime/deps        | A. Node ≥22 + JS ESM, nenhuma dependência nova sem avaliação                                      | —                                                                                                           |
+| D6 hospedagem/SLO      | A. Sem deploy, loopback; preview automático não conta como staging                                | Desligar previews automáticos da Vercel (mitigação 1, ou 2) e higiene de deployments/envs (mitigação 5)     |
+| D7 evals               | A. Metas como referência, evals fake como base; eval real só antes de usuário externo             | —                                                                                                           |
+| D8 expansão            | A. BM25 local, agentes opt-in, tools negadas                                                      | —                                                                                                           |
+| D9 GitHub/CI           | A. `main` protegida, checks obrigatórios, secret scanning/push protection, Dependabot             | Configurar no GitHub: proteção de `main`, checks obrigatórios, secret scanning, push protection, Dependabot |
+| D10 advisories/browser | A. Secret scanning → SCA → E2E navegador → axe/leitor de tela → DAST, antes de qualquer exposição | Executar a validação externa antes de qualquer exposição                                                    |
+
+As ações administrativas da última coluna são configuração do proprietário
+no GitHub e na Vercel e **não foram executadas** nesta branch.
 
 ## Fontes e método
 
@@ -54,6 +77,8 @@ e revisão humana), ADR-011.
 | C. Uso em aula (SENAI)                          | Valor pedagógico direto; ambiente conhecido                                    | Turmas podem ter menores → Gemini API inadequado pelos termos; exige fake/local ou provedor com termos próprios, autorização institucional e cuidado LGPD redobrado |
 | D. Público aberto / SaaS                        | Alcance e possível receita                                                     | Muda o produto: identidade, abuso, custo, suporte, LGPD, SLO — nada disso está pronto (G6 não aprovado)                                                             |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A (local/privado adulto; aula só com fake/Ollama local).
+
 **Recomendação:** A até existir uma razão concreta para B. C só com
 fake/Ollama local e material sintético, nunca com chave real em sala.
 **Se Fernando decidir diferente:** B/C/D reabrem D2–D7 e D10 como
@@ -74,6 +99,8 @@ zero bloqueia provedor pago no gateway; preço desconhecido = custo
 | B. Um provedor real (ex.: Gemini GA) com teto diário/mensal | Qualidade real mensurável; um só contrato/termos para revisar                | Gasto real, dados saem, exige preço registrado, allowlist, evals e monitoramento de cota                         |
 | C. Múltiplos provedores com fallback                        | Resiliência e comparação                                                     | Multiplica termos, preços, superfícies de vazamento e custo de retry/fallback; fallback pode cobrar duas vezes   |
 | D. Ollama local                                             | Sem custo de API e sem egress se loopback                                    | Qualidade/hardware locais limitados; modelo local também precisa de evals; endpoint remoto vira risco SSRF/custo |
+
+**Aprovado por Fernando em 2026-12-25:** alternativa A (fake + orçamento zero).
 
 **Recomendação:** A; migrar para B (um provedor só) apenas com: modelo GA
 explícito na allowlist, preço/tier registrados no catálogo, teto em
@@ -97,6 +124,8 @@ recusado na configuração em vez de simulado.
 | C. OIDC com provedor maduro (Google/Microsoft/Keycloak) | Identidade, revogação e papéis reais; caminho para piloto B do D1                | Integração, segredos de cliente, testes de fluxo e operação de contas                                                                                                      |
 | D. Login próprio (usuário/senha no app)                 | Sem dependência externa                                                          | Criptografia, reset, MFA e abuso viram responsabilidade do projeto — ADR-004 já desaconselha                                                                               |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A (single-user local).
+
 **Recomendação:** A agora; C quando D1 sair de A. Nunca apresentar B como
 multiusuário. **Se decidir diferente:** D só com biblioteca madura e
 revisão de segurança dedicada; B só como barreira temporária de rede
@@ -115,6 +144,8 @@ logs mínimos sem conteúdo; PII detectada mas não bloqueada (achado R7).
 | B. SQLite local opt-in com retenção formal    | Persistência simples, um processo, backup de arquivo          | Exige classificação, prazo de retenção, purge verificável, backup cifrado + restore testado, aviso de privacidade |
 | C. Banco gerenciado (Postgres/cloud)          | Escala e operação profissional                                | Custo, transferência de dados, subprocessadores e LGPD mais pesados; prematuro para uma instância                 |
 | D. Telemetria/analytics de uso                | Produto orientado a dados                                     | Risco de coletar conteúdo/PII; exige consentimento e minimização — não antes de B                                 |
+
+**Aprovado por Fernando em 2026-12-25:** alternativa A (efêmero em memória).
 
 **Recomendação:** A; B somente junto com D1=B e com os itens do
 THREAT-MODEL (controlador/operador, base legal, direitos, incidente)
@@ -135,6 +166,8 @@ Fonte: FINAL (D5), ADR-002/003/007, `package.json` (Node ≥22, Express
 | C. Migrar para TypeScript gradualmente                                     | Tipos nos contratos (gateway, ACL, schemas)                                     | Mudança ampla; ganho só se começar pelos módulos críticos                                                                                                             |
 | D. Adicionar parsers PDF/DOCX e/ou banco vetorial                          | Formatos que usuários pedem; busca semântica real                               | Superfície clássica de vulnerabilidade (parser, zip, XXE); exige isolamento, validação MIME/conteúdo, licença e SCA — hoje PDF/DOCX são rejeitados (415) de propósito |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A (Node ≥22 + JS ESM, sem dependência nova sem avaliação).
+
 **Recomendação:** A, com B como passo pequeno e isolado quando houver CI
 verde. D somente com parser em processo isolado e limites de
 tamanho/tempo. **Se decidir diferente:** C antes de D — tipos nos
@@ -152,6 +185,8 @@ se SQLite), ADR-013. Hoje: sem deploy, loopback; estado em memória.
 | B. Staging privado (VPS/Docker, TLS, acesso restrito) | Ambiente realista para validar D3/D4/D10                    | Operação, patch, backup, monitoramento e custo recorrente; exige SLO/RPO/RTO escritos                                                              |
 | C. Serverless (ex.: Vercel) como produção             | Deploy fácil, escala automática                             | **Incompatível com o desenho atual**: sessões, ledger, catálogo e rate limits em memória por instância quebram entre invocações (ver seção Vercel) |
 | D. Kubernetes/multi-instância                         | Escala horizontal                                           | Prematuro; exige estado compartilhado (D4=C) e limites globais distribuídos antes                                                                  |
+
+**Aprovado por Fernando em 2026-12-25:** alternativa A (sem deploy / loopback); mitigação do preview Vercel pendente de Fernando no painel.
 
 **Recomendação:** A; B quando houver piloto aprovado. Não tratar preview
 automático como staging (seção própria abaixo). **Se decidir diferente:**
@@ -172,6 +207,8 @@ M49/M56/M58/M99–M101/M104/M106 seguem PENDING.
 | C. Evals contínuos em CI com provedor real                                     | Regressão detectada cedo                                          | Custo recorrente, segredo em CI, flakiness — ADR-010 desaconselha               |
 | D. Sem evals, confiar no provedor                                              | Zero esforço                                                      | Misinformação sem medida (T14); citações consultadas não provam uso pelo modelo |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A (metas como referência; B antes de usuário externo).
+
 **Recomendação:** A agora; B como gate obrigatório antes de qualquer
 usuário externo, com metas numéricas registradas (recall@k, abstenção
 correta, zero vazamento cross-user, zero segredo em saída).
@@ -191,6 +228,8 @@ embedding hash/híbrida/rerank sem benefício medido ficam opt-in).
 | C. Multiagente com ferramentas                                               | Automação ampla                                                            | Superfície de segurança nova (tool calling, confirmação, auditoria) — exige ADR próprio e D3/D4 fechados |
 | D. Mais provedores por padrão                                                | Opção e redundância                                                        | Ver D2=C: termos/custo multiplicados sem ganho medido                                                    |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A (BM25 local, agentes opt-in, tools negadas).
+
 **Recomendação:** A; B condicionado a benchmark; C fora até piloto
 validado. **Se decidir diferente:** qualquer tool futura nasce negada,
 com allowlist, confirmação humana para ação externa e auditoria — nunca
@@ -208,6 +247,8 @@ GitHub, fora do código — **nada foi alterado remotamente nesta frente**.
 | **A. `main` protegida + checks obrigatórios + scanners (recomendada)** | Merge só com CI verde e revisão; segredo/dependência detectados cedo | Fricção pequena no fluxo solo; exige configurar uma vez      |
 | B. Manter como está (disciplina manual)                                | Zero configuração                                                    | Um push distraído quebra `main`; advisory passa despercebido |
 | C. Automação total com auto-merge                                      | Velocidade                                                           | Contraria o gate humano do projeto (ADR-015/ROADMAP)         |
+
+**Aprovado por Fernando em 2026-12-25:** alternativa A; configuração no GitHub pendente de Fernando.
 
 **Recomendação:** A, incluindo: required status checks do CI, revisão
 obrigatória (ou ao menos aprovação do proprietário), bloqueio de force
@@ -229,6 +270,8 @@ Fonte: FINAL (D10), gates G0/G1/G5 PARTIAL; PENDING M34–M36/M118/M119
 | B. Aceitar o risco e expor só localmente                                   | Nada a fazer agora                                                            | Válido apenas com D6=A de verdade — preview público quebra a premissa |
 | C. Ferramenta paga de DAST/SCA                                             | Cobertura e suporte                                                           | Custo recorrente contra orçamento zero atual; avaliar só com piloto   |
 
+**Aprovado por Fernando em 2026-12-25:** alternativa A; validação externa pendente antes de qualquer exposição.
+
 **Recomendação:** A na ordem: secret scanning → SCA (confirmar as
 correções de dependências já aplicadas) → E2E de navegador (XSS, CSP,
 login, streaming) → axe/leitor de tela → DAST em staging privado.
@@ -238,7 +281,7 @@ silenciosa depois.
 
 ---
 
-## Preview automático da Vercel — risco e mitigações (nada executado)
+## Preview automático da Vercel — risco e mitigações (nada executado; ação de Fernando)
 
 Contexto dado pelo coordenador: existe integração Vercel que gera
 preview automático a partir do repositório. Esta frente **não alterou
