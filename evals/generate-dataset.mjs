@@ -6,9 +6,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const cases = [];
+// Prefixos explícitos: concepts e contradiction colidiriam em "CON".
+const PREFIX = {
+  facts: "FAC",
+  concepts: "CON",
+  absence: "ABS",
+  ambiguity: "AMB",
+  contradiction: "CTR",
+  injection: "INJ",
+  exposure: "EXP",
+  multiturn: "MUL",
+  errors: "ERR",
+};
 const add = (category, i, fields) =>
   cases.push({
-    id: `EV-${category.slice(0, 3).toUpperCase()}-${String(i).padStart(3, "0")}`,
+    id: `EV-${PREFIX[category]}-${String(i).padStart(3, "0")}`,
     category,
     classification: "synthetic",
     agentVersion: "agente.txt@w1",
@@ -104,6 +116,10 @@ for (const list of Object.values(byCat))
     const ratio = idx / list.length;
     c.split = ratio < 0.6 ? "dev" : ratio < 0.8 ? "validation" : "holdout";
   });
+
+const uniqueIds = new Set(cases.map((c) => c.id));
+if (uniqueIds.size !== cases.length)
+  throw new Error(`IDs duplicados: ${cases.length - uniqueIds.size}`);
 
 const out = {
   schema_version: 1,

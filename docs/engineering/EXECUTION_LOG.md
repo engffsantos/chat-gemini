@@ -1,6 +1,7 @@
 # Log de execução da missão
 
 ## 2026-12-25 — W0 baseline
+
 - Branch local `feat/engineering-roadmap-v2-implementation` criada da `main`
   (65f93f2) com merge local dos documentos do PR #2 (a254d640). Sem push.
 - Leitura integral do código (8 arquivos) e dos 10 documentos de engenharia.
@@ -17,6 +18,7 @@
   `evidence/baseline/W0-BASELINE.md`. Gate G0: PARTIAL.
 
 ## 2026-12-25 — W1 segurança imediata (commit bb1f856)
+
 - `.gitignore` (.env, node_modules, logs) e `.env.example` sem segredos;
   `git check-ignore` confirmado para `.env` e `node_modules`.
 - Frontend dividido em index.html/styles.css/app.js, sem CDN nem fontes externas;
@@ -28,6 +30,7 @@
 - Gate G1: PARTIAL (sem E2E em navegador; secret scanning do GitHub não confirmado).
 
 ## 2026-12-25 — W2 fundação + W3 sessões + W4 gateway parcial (commit 6c21dec)
+
 - Backend modular: src/config.js (validação, loopback, modelo explícito),
   src/app.js (CSP/headers, schema, limites, health/ready), services de contexto
   confinado com cache/hash/limite, prompt builder com separação instrução/dados,
@@ -48,6 +51,7 @@
   (ledger em memória, sem retry/circuit breaker, usage real pendente).
 
 ## 2026-12-25 — W5 Evals determinísticos
+
 - Dataset de 300 casos sintéticos materializado (distribuição do guia, splits
   180/60/60) + runner contra o fake: 300/300 após corrigir o fake para exigir
   termo da pergunta atual e 2 coincidências (abstenção 30/30, injeção 50/50,
@@ -55,6 +59,7 @@
   autorização/orçamento. Gate G4: PARTIAL.
 
 ## 2026-12-25 — W6 operação parcial
+
 - Dockerfile (node:22-alpine, usuário node, healthcheck) e .dockerignore;
   build NÃO executado (Docker indisponível neste ambiente) — M120 pendente de prova.
 - GET /api/metrics autenticado (contadores + ledger, sem conteúdo de mensagens).
@@ -62,6 +67,7 @@
   NÃO aprovado: sem deploy, sem validação externa, decisões D1-D10 abertas.
 
 ## 2026-12-25 — Revisão independente de segurança (W1-W3) e correções
+
 - Revisor independente confirmou 15/15 testes e apontou 5 achados altos,
   8 médios e 8 baixos; gates G1/G3 PARTIAL.
 - Corrigidos: login com rate-limit por IP + CSRF + token mínimo de 32 chars e
@@ -78,6 +84,7 @@
   TOCTOU/hardlink exige escrita local, E2E de navegador pendente.
 
 ## 2026-12-25 — W7 conhecimento rastreável (H14)
+
 - `src/services/knowledge.js`: catálogo com metadados obrigatórios (título,
   fonte, licença, classificação, proprietário), proveniência (ator/data/fonte),
   SHA-256, deduplicação por bytes sem nova versão, versionamento imutável com
@@ -94,6 +101,7 @@
   memória, identidade multiusuário/OIDC pendente D3, sem persistência D4).
 
 ## 2026-12-25 — W8 RAG local (H17)
+
 - `src/services/retrieval.js`: chunking reproduzível (offsets/hash/overlap),
   BM25 próprio, embeddings hash determinísticos simulados (64d, modelo
   versionado, mistura rejeitada), híbrida RRF, reranking simples, reindexação
@@ -112,6 +120,7 @@
   Gate G7b: PARTIAL (corpus sintético; sem corpus real nem modelo semântico).
 
 ## 2026-12-25 — W9 agentes e prompts (H16)
+
 - `src/services/agents.js`: config declarativa compatível com `agente.txt`
   (texto puro = agente default; frontmatter opcional com id/nome/modelo/
   temperatura/teto/bases/provedores/tools), templates `{{variavel}}` com
@@ -128,6 +137,7 @@
   Gate G7c: PARTIAL (registro em memória, sem persistência/promotion flow).
 
 ## 2026-12-25 — W10 experiência e memória (H18)
+
 - `src/services/conversations.js`: múltiplas conversas por sessão/dono (ID
   alheio = 404), histórico isolado, memória por orçamento de tokens com
   resumo extrativo determinístico marcado como dado não confiável e
@@ -146,6 +156,7 @@
   Gate G7d: PARTIAL (sem E2E browser; persistência condicional D4).
 
 ## 2026-12-25 — W11 provedores e ferramentas (H19)
+
 - Adaptadores OpenAI/Anthropic/Ollama (`src/providers/http-providers.js`)
   atrás do gateway, **desabilitados por padrão** (fail-closed sem rede):
   OpenAI/Anthropic exigem `ENABLE_REAL_PROVIDERS=true` + chave + modelo
@@ -165,6 +176,7 @@
   Gate G7: PARTIAL (sem ADR aprovado, sem chamada real, D2/D4 abertos).
 
 ## 2026-12-25 — Fechamento W7–W11 (local, sem push)
+
 - Cobertura (`node --experimental-test-coverage --test tests/*.test.js`):
   linhas 90,84%, branches 76,98%, funções 89,79% (adaptador Gemini e fábrica
   de provedores reais pouco cobertos por desenho: nenhuma chamada real).
@@ -176,6 +188,7 @@
   pai; push agrupado aguarda aprovação.
 
 ## 2026-12-25 — Correções da revisão independente W7–W11 (A1, M1–M10, B1–B9)
+
 - A1: principal/papéis explícitos — loopback sem token = admin local;
   `APP_ACCESS_TOKEN` = papel local sem admin; `APP_ADMIN_TOKEN` separado =
   admin; fora de loopback ambos obrigatórios; `IDENTITY_MODE` compartilhado/
@@ -282,3 +295,28 @@
   antes de push; trecho aditivo de jobs `e2e`/`security` consolidado no
   relatório final para Fernando (`.github/workflows` não editado).
   Preview Vercel automático segue risco aberto, configuração intocada.
+
+## 2026-12-25 — Correção IDs duplicados dos evals (M98)
+
+- Causa: `evals/generate-dataset.mjs` derivava o prefixo das 3 primeiras
+  letras da categoria; `concepts` e `contradiction` colidiam em `EV-CON-*`
+  (280 IDs únicos/300). Correção: mapa de prefixos explícito
+  (`contradiction` → `EV-CTR-*`, demais inalterados) e guarda de unicidade
+  no gerador que falha se houver duplicata.
+- Dataset regenerado: 300 casos, 300 IDs únicos, splits 180/60/60 e
+  conteúdo inalterados (diff só nos 20 IDs de contradiction).
+  `node evals/run-evals.mjs` → 300/300 no fake.
+- M98 promovido a VERIFIED_COMPLETE na matriz; contagens
+  31/75/16 → **32/74/16**. Gates inalterados (G4 segue PARTIAL:
+  avaliação com modelo real não autorizada).
+
+## 2026-12-25 — Dívida de formatação zerada
+
+- `format:check` falhava em 19 arquivos. Prettier aplicado só nos 18
+  arquivos de documentação/configuração que falhavam (diff verificado:
+  apenas formatação — tabelas, quebras e espaços). `evals/dataset.json`
+  entrou no `.prettierignore` com justificativa: é gerado por
+  `evals/generate-dataset.mjs` e formatar criaria diff ruidoso a cada
+  regeneração (mesmo tratamento de `traceability.json`/SBOM).
+- Resultado: `format:check` limpo, 88/88 testes, lint limpo,
+  `validate:traceability` OK (32/74/16), evals fake 300/300.

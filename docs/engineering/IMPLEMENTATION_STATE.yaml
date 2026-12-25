@@ -24,7 +24,7 @@ gates:
   G2: PARTIAL # CI verde so em b8efda4 (estado 58/58); CI novo/workflow/format/protecao main pendentes
   G3: PARTIAL # sessoes/ACL/papeis locais; OIDC e persistencia pendentes (D3/D4)
   G4a: PARTIAL # gateway completo local; ledger em memoria, usage real pendente
-  G4: PARTIAL # evals fake 300/300; IDs EV-CON duplicados; avaliacao real nao autorizada
+  G4: PARTIAL # evals fake 300/300, 300 IDs unicos (M98 completo); avaliacao real nao autorizada
   G5: PARTIAL # dockerfile/runbook/runtime simulado; build/scan/digest nao executados
   G6: BLOCKED # sem deploy, sem validacao externa completa, D1-D10 abertas, risco Vercel aberto
   G7a: PARTIAL # catalogo/ACL/citacoes locais; sem persistencia/OIDC
@@ -34,8 +34,8 @@ gates:
   G7: PARTIAL # adaptadores desabilitados, contrato mock; sem chamada real
 requirements:
   total: 122
-  verified_complete: 31
-  implemented_unverified: 75
+  verified_complete: 32
+  implemented_unverified: 74
   pending: 16
   before_reassessment: { verified_complete: 13, implemented_unverified: 88, pending: 21 }
   source: docs/engineering/traceability.json

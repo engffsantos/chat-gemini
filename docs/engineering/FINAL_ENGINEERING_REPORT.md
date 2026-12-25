@@ -8,13 +8,13 @@ IA e sem credencial real.** Decisões D1–D10 seguem abertas
 
 ## Classificação honesta do estado
 
-| Dimensão | Estado | Evidência / limite |
-|---|---|---|
-| DOCUMENTATION | Parcial | Auditoria/roadmap/arquitetura/ADRs/threat model/evals/runbook/providers/decisões/este relatório existem; ADRs e D1–D10 **não aprovados** pelo proprietário. |
-| IMPLEMENTATION | Parcial | W0–W11 implementadas localmente no escopo seguro; 16 requisitos seguem PENDING (lista abaixo). |
-| LOCALLY_VERIFIED | Sim, no escopo local | `npm test` **88/88**, lint limpo, `validate:traceability` OK, E2E DOM jsdom **13/13**, axe/jsdom **0 violações** (4 testes), evals fake **300/300**, DAST local **40/40**, SAST **0 fora da allowlist**, secret scan limpo, carga 20 sessões/100 chats p95 ~260–276 ms com isolamento, benchmark RAG sintético. |
-| EXTERNAL_VALIDATION_PENDING | Sim | CI novo sobre o estado atual, E2E em navegador real (Playwright), build/scan/digest Docker, ZAP/CodeQL/secret scanning do GitHub, proteção de `main`, provedor/modelo real, revisão humana e leitor de tela **não executados**. |
-| PRODUCTION_READY | **Não** | Gate G6 BLOCKED; D1–D10 abertas; sem TLS/hospedagem/SLO/persistência/OIDC validados; preview Vercel automático é risco aberto (abaixo). |
+| Dimensão                    | Estado               | Evidência / limite                                                                                                                                                                                                                                                                                              |
+| --------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DOCUMENTATION               | Parcial              | Auditoria/roadmap/arquitetura/ADRs/threat model/evals/runbook/providers/decisões/este relatório existem; ADRs e D1–D10 **não aprovados** pelo proprietário.                                                                                                                                                     |
+| IMPLEMENTATION              | Parcial              | W0–W11 implementadas localmente no escopo seguro; 16 requisitos seguem PENDING (lista abaixo).                                                                                                                                                                                                                  |
+| LOCALLY_VERIFIED            | Sim, no escopo local | `npm test` **88/88**, lint limpo, `validate:traceability` OK, E2E DOM jsdom **13/13**, axe/jsdom **0 violações** (4 testes), evals fake **300/300**, DAST local **40/40**, SAST **0 fora da allowlist**, secret scan limpo, carga 20 sessões/100 chats p95 ~260–276 ms com isolamento, benchmark RAG sintético. |
+| EXTERNAL_VALIDATION_PENDING | Sim                  | CI novo sobre o estado atual, E2E em navegador real (Playwright), build/scan/digest Docker, ZAP/CodeQL/secret scanning do GitHub, proteção de `main`, provedor/modelo real, revisão humana e leitor de tela **não executados**.                                                                                 |
+| PRODUCTION_READY            | **Não**              | Gate G6 BLOCKED; D1–D10 abertas; sem TLS/hospedagem/SLO/persistência/OIDC validados; preview Vercel automático é risco aberto (abaixo).                                                                                                                                                                         |
 
 ## Rastreabilidade reavaliada item a item (122 requisitos)
 
@@ -65,9 +65,14 @@ M119 secret scanning (scanner local limpo; GitHub não confirmado).
   implementação de cache — só a decisão documentada de não habilitar. Sem
   medição de hit/retenção/custo nem teste de desligamento, não é
   "implementado".
-- **M98 dataset de evals não foi promovido:** 300 casos/splits 180/60/60 e
-  runner 300/300 no fake, mas os IDs `EV-CON-001`..`EV-CON-020` estão
-  duplicados (280 IDs únicos). Corrigir os IDs antes de declarar completo.
+- **M98 dataset de evals: corrigido e promovido a VERIFIED_COMPLETE**
+  (2026-12-25, rodada seguinte): a colisão era de prefixo — `concepts` e
+  `contradiction` geravam ambos `EV-CON-*`. Contradiction passou a
+  `EV-CTR-001`..`EV-CTR-020`, com mapa de prefixos explícito e guarda de
+  unicidade no gerador. Resultado: 300 casos, **300 IDs únicos**, splits
+  180/60/60 inalterados, runner 300/300 no fake. Contagens atualizadas:
+  **32 VERIFIED_COMPLETE / 74 IMPLEMENTED_UNVERIFIED / 16 PENDING**.
+  Execução contra modelo real segue pendente de autorização.
 
 ### PENDING restantes (16)
 
@@ -110,21 +115,21 @@ matriz (quase todos dependem de D1–D10, modelo real ou hospedagem).
 
 ## Gates reavaliados
 
-| Gate | Estado | Justificativa |
-|---|---|---|
-| G0 baseline | PARTIAL | Baseline e caracterização ok; SCA local 403 e browser real pendentes. |
-| G1 segurança imediata | PARTIAL | Sanitização/CSP/headers/CSRF provados (DAST+DOM); XSS/CSP em navegador real pendentes. |
-| G2 fundação/CI | PARTIAL | CI verde só no estado `b8efda4`; CI novo, reconciliação de workflow/branch (abaixo), `format:check` (19 arquivos) e proteção de `main` pendentes. |
-| G3 sessões/identidade | PARTIAL | Sessões/ACL/papéis/curadoria locais; OIDC e persistência pendentes (D3/D4). |
-| G4a gateway | PARTIAL | Gateway completo local (orçamento/retry/circuit/fallback/tools); ledger em memória, usage real pendente. |
-| G4 evals | PARTIAL | Fake 300/300 e dataset materializado (IDs duplicados a corrigir); avaliação real não autorizada (D7). |
-| G5 operação/Docker | PARTIAL | Dockerfile/runbook/runtime simulado; build/scan/digest não executados. |
-| G6 publicação | **BLOCKED** | Sem deploy aprovado, sem validação externa completa, D1–D10 abertas, risco Vercel aberto. Não production-ready. |
-| G7a conhecimento | PARTIAL | Catálogo/ACL/citações locais verificados; sem persistência/OIDC. |
-| G7b RAG | PARTIAL | BM25 com benchmark sintético; sem corpus/modelo semântico real. |
-| G7c agentes | PARTIAL | Agentes versionados/templates/políticas locais; registro em memória. |
-| G7d UX | PARTIAL | Conversas/streaming/feedback/export + DOM/axe jsdom; sem navegador real/leitor de tela. |
-| G7 provedores | PARTIAL | Adaptadores desabilitados por padrão, contrato mock; sem chamada real nem ADR aprovado. |
+| Gate                  | Estado      | Justificativa                                                                                                                                     |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G0 baseline           | PARTIAL     | Baseline e caracterização ok; SCA local 403 e browser real pendentes.                                                                             |
+| G1 segurança imediata | PARTIAL     | Sanitização/CSP/headers/CSRF provados (DAST+DOM); XSS/CSP em navegador real pendentes.                                                            |
+| G2 fundação/CI        | PARTIAL     | CI verde só no estado `b8efda4`; CI novo, reconciliação de workflow/branch (abaixo), `format:check` (19 arquivos) e proteção de `main` pendentes. |
+| G3 sessões/identidade | PARTIAL     | Sessões/ACL/papéis/curadoria locais; OIDC e persistência pendentes (D3/D4).                                                                       |
+| G4a gateway           | PARTIAL     | Gateway completo local (orçamento/retry/circuit/fallback/tools); ledger em memória, usage real pendente.                                          |
+| G4 evals              | PARTIAL     | Fake 300/300 e dataset materializado (IDs duplicados a corrigir); avaliação real não autorizada (D7).                                             |
+| G5 operação/Docker    | PARTIAL     | Dockerfile/runbook/runtime simulado; build/scan/digest não executados.                                                                            |
+| G6 publicação         | **BLOCKED** | Sem deploy aprovado, sem validação externa completa, D1–D10 abertas, risco Vercel aberto. Não production-ready.                                   |
+| G7a conhecimento      | PARTIAL     | Catálogo/ACL/citações locais verificados; sem persistência/OIDC.                                                                                  |
+| G7b RAG               | PARTIAL     | BM25 com benchmark sintético; sem corpus/modelo semântico real.                                                                                   |
+| G7c agentes           | PARTIAL     | Agentes versionados/templates/políticas locais; registro em memória.                                                                              |
+| G7d UX                | PARTIAL     | Conversas/streaming/feedback/export + DOM/axe jsdom; sem navegador real/leitor de tela.                                                           |
+| G7 provedores         | PARTIAL     | Adaptadores desabilitados por padrão, contrato mock; sem chamada real nem ADR aprovado.                                                           |
 
 Nenhum gate é PASS integral: todos têm residual externo ou de decisão
 registrado. Isso é deliberado, não pessimismo — os subitens locais estão
@@ -162,74 +167,74 @@ Trecho **aditivo** aos jobs existentes do workflow remoto (não substitui o
 job `validate` atual), para Fernando colar/revisar quando autorizar:
 
 ```yaml
-  e2e:
-    name: E2E DOM + Playwright (fake)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      CI: 'true'
-      LLM_PROVIDER: fake
-      ENABLE_REAL_PROVIDERS: 'false'
-      ENABLE_OLLAMA: 'false'
-      MAX_TOKENS_PER_DAY: '0'
-      FALLBACK_PROVIDERS: ''
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run test:e2e:dom
-      - run: npm run test:a11y
-      - name: Instalar Chromium do Playwright
-        run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - name: Artefatos do Playwright em caso de falha
-        if: failure()
-        uses: actions/upload-artifact@v4 # pinar por SHA ao adotar
-        with:
-          name: playwright-test-results
-          path: test-results/
-          retention-days: 7
-  security:
-    name: SAST/secret/SBOM/DAST/carga (fake)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      CI: 'true'
-      LLM_PROVIDER: fake
-      ENABLE_REAL_PROVIDERS: 'false'
-      ENABLE_OLLAMA: 'false'
-      MAX_TOKENS_PER_DAY: '0'
-      FALLBACK_PROVIDERS: ''
-    steps:
-      - name: Checkout (histórico completo p/ secret scan)
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm audit
-      - run: npm run security:sast
-      - run: npm run security:secret
-      - run: npm run sbom && git diff --exit-code docs/engineering/evidence/sbom.cdx.json
-      - run: npm run security:runtime
-      - run: npm run security:dast
-      - run: npm run security:load
+e2e:
+  name: E2E DOM + Playwright (fake)
+  runs-on: ubuntu-24.04
+  timeout-minutes: 15
+  permissions:
+    contents: read
+  env:
+    CI: "true"
+    LLM_PROVIDER: fake
+    ENABLE_REAL_PROVIDERS: "false"
+    ENABLE_OLLAMA: "false"
+    MAX_TOKENS_PER_DAY: "0"
+    FALLBACK_PROVIDERS: ""
+  steps:
+    - name: Checkout
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        persist-credentials: false
+    - name: Setup Node.js
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - run: npm ci --ignore-scripts --no-audit --no-fund
+    - run: npm run test:e2e:dom
+    - run: npm run test:a11y
+    - name: Instalar Chromium do Playwright
+      run: npx playwright install --with-deps chromium
+    - run: npm run test:e2e
+    - name: Artefatos do Playwright em caso de falha
+      if: failure()
+      uses: actions/upload-artifact@v4 # pinar por SHA ao adotar
+      with:
+        name: playwright-test-results
+        path: test-results/
+        retention-days: 7
+security:
+  name: SAST/secret/SBOM/DAST/carga (fake)
+  runs-on: ubuntu-24.04
+  timeout-minutes: 15
+  permissions:
+    contents: read
+  env:
+    CI: "true"
+    LLM_PROVIDER: fake
+    ENABLE_REAL_PROVIDERS: "false"
+    ENABLE_OLLAMA: "false"
+    MAX_TOKENS_PER_DAY: "0"
+    FALLBACK_PROVIDERS: ""
+  steps:
+    - name: Checkout (histórico completo p/ secret scan)
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Setup Node.js
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - run: npm ci --ignore-scripts --no-audit --no-fund
+    - run: npm audit
+    - run: npm run security:sast
+    - run: npm run security:secret
+    - run: npm run sbom && git diff --exit-code docs/engineering/evidence/sbom.cdx.json
+    - run: npm run security:runtime
+    - run: npm run security:dast
+    - run: npm run security:load
 ```
 
 Docker build/scan fica fora até haver decisão de release/digest (M120).
@@ -238,13 +243,13 @@ são configuração administrativa do GitHub (D9), não trecho de workflow.
 
 ## Waves W7–W11 (resumo; detalhe no EXECUTION_LOG)
 
-| Wave | Entrega | Gate |
-|---|---|---|
+| Wave            | Entrega                                                                                                                                                                                               | Gate        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | W7 conhecimento | Catálogo com proveniência/SHA-256/dedupe/versões+restore, ACL antes da inferência, citações verificáveis, tombstone/auditoria sem conteúdo. txt/md/csv; PDF/DOCX rejeitados (415) até parser isolado. | G7a PARTIAL |
-| W8 RAG | Chunking com offsets/hash, BM25 padrão por evidência, embedding hash/híbrida/rerank opt-in sem benefício medido, ACL pré-pontuação. | G7b PARTIAL |
-| W9 agentes | Config declarativa, templates validados, versões imutáveis/rollback auditado, política por agente, saída estruturada, policy de dados. | G7c PARTIAL |
-| W10 UX | Múltiplas conversas, memória com resumo marcado não confiável, SSE com cancelamento, feedback/export/delete, painel de consumo, alvo WCAG 2.2 AA sem declarar conformidade. | G7d PARTIAL |
-| W11 provedores | OpenAI/Anthropic/Ollama/Gemini atrás do gateway, desabilitados por padrão (opt-in explícito, R1), contrato mock, retry/circuit/fallback governado, tools negadas. | G7 PARTIAL |
+| W8 RAG          | Chunking com offsets/hash, BM25 padrão por evidência, embedding hash/híbrida/rerank opt-in sem benefício medido, ACL pré-pontuação.                                                                   | G7b PARTIAL |
+| W9 agentes      | Config declarativa, templates validados, versões imutáveis/rollback auditado, política por agente, saída estruturada, policy de dados.                                                                | G7c PARTIAL |
+| W10 UX          | Múltiplas conversas, memória com resumo marcado não confiável, SSE com cancelamento, feedback/export/delete, painel de consumo, alvo WCAG 2.2 AA sem declarar conformidade.                           | G7d PARTIAL |
+| W11 provedores  | OpenAI/Anthropic/Ollama/Gemini atrás do gateway, desabilitados por padrão (opt-in explícito, R1), contrato mock, retry/circuit/fallback governado, tools negadas.                                     | G7 PARTIAL  |
 
 ## Defaults seguros D1–D10 (reversíveis; decisão final do proprietário)
 

@@ -3,6 +3,7 @@
 25/12/2026 · Proprietário: Fernando F. Santos. Baseline 65f93f2127435cf596f5dae86c623c0688355d5c. Esta branch é documentação exclusivamente; **nenhuma implementação, merge, deploy ou inferência real**. NO-GO para publicação na baseline.
 
 ## Leitura recomendada
+
 1. [Auditoria](AUDIT.md): oito arquivos, histórico, achados, inventário lock e advisories.
 2. [Arquitetura](ARCHITECTURE.md): monólito modular, contratos, sessão, conhecimento, orçamento.
 3. [Threat model](THREAT-MODEL.md): STRIDE/GenAI, ativos, riscos, dados e controles.
@@ -14,9 +15,11 @@
 9. [Referências](REFERENCES.md): fontes consultadas e limites.
 
 ## Escopo aprovado nesta PR
+
 Somente documentar. Recomenda-se preservar o projeto educacional/local e validar um piloto privado antes de ampliar. Não confundir com EasyChat comercial. Não usar Gemini API com turmas menores de 18 anos; confirmar condições contratuais antes de ofertar. Sem publicação automática na Sprint 2: P0 de IA, isolamento, custos, segurança e operação ainda pendentes.
 
 ## Decisões pendentes
+
 - D1: projeto didático local adulto ou piloto comercial privado? Público-alvo e elegibilidade etária.
 - D2: operação fake/local vs Gemini real; tier, modelo GA, quotas, auth key e orçamento máximo (hoje nenhuma autorização de consumo).
 - D3: identidade (OIDC ou login local maduro), papéis e política de acesso.
@@ -28,4 +31,4 @@ Somente documentar. Recomenda-se preservar o projeto educacional/local e validar
 - D9: proteção main, scanner GitHub, CI e revisão independente; integração retornou 403 para detalhes de proteção. Reutilizar issue H2 #1; não criar novas issues/milestones até revisar este plano.
 - D10: validar alcance de advisories, scanner de todos os componentes, testes de instalação e browser.
 
-Estado: auditoria estática e documentação concluídas; validações executáveis, gates, decisões e todos os requisitos funcionais pendentes. Nenhuma nota numérica de maturidade apresentada como medição; nenhum teste real ou CVE explorado. 
+Estado: auditoria estática e documentação concluídas; validações executáveis, gates, decisões e todos os requisitos funcionais pendentes. Nenhuma nota numérica de maturidade apresentada como medição; nenhum teste real ou CVE explorado.

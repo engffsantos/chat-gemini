@@ -2,3 +2,5 @@ node_modules/
 package-lock.json
 docs/engineering/traceability.json
 docs/engineering/evidence/sbom.cdx.json
+# Gerado por evals/generate-dataset.mjs; formatar criaria diff ruidoso a cada regeneração
+evals/dataset.json

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.0 — em desenvolvimento local (branch de integração, sem release)
+
 - Segurança: sanitização de Markdown (DOMPurify local), CSP e cabeçalhos,
   remoção de CDN, `.gitignore`/`.env.example`, copy honesta.
 - Fundação: backend modular em `src/`, versões fixadas, scripts

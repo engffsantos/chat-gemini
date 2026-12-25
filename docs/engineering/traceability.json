@@ -1855,18 +1855,20 @@
       "priority": "P0",
       "title": "Dataset de Evals",
       "acceptance": "300 casos planejados com IDs, gabarito/rubrica, classificação e split; suíte mínima P0 cobre segurança, abstention e fatos; sem dados reais.",
-      "status": "IMPLEMENTED_UNVERIFIED",
+      "status": "VERIFIED_COMPLETE",
       "files": [
         "evals/dataset.json",
+        "evals/generate-dataset.mjs",
         "evals/run-evals.mjs"
       ],
       "tests": [
-        "node evals/run-evals.mjs -> 300/300 (fake)"
+        "node evals/run-evals.mjs -> 300/300 (fake)",
+        "300 IDs únicos verificados (concepts=EV-CON, contradiction=EV-CTR)"
       ],
       "evidence": [
         "evals/README.md"
       ],
-      "residual_risk": "300 casos/splits 180/60/60 e runner 300/300 no fake; IDs EV-CON-001..020 duplicados (280 únicos) — corrigir antes de declarar completo; execução real pendente"
+      "residual_risk": "Dataset sintético completo e verificado localmente; execução contra modelo real pendente de autorização/orçamento (não faz parte do aceite do dataset)"
     },
     {
       "id": "M99",
@@ -2280,15 +2282,15 @@
   ],
   "reassessment": {
     "date": "2026-12-25",
-    "note": "Reavaliação final item a item com evidências locais/CI reportado; nada promovido que dependa de CI novo, browser real, Docker real, modelo real ou decisão D1-D10. Ver FINAL_ENGINEERING_REPORT.md.",
+    "note": "Reavaliação final item a item com evidências locais/CI reportado; nada promovido que dependa de CI novo, browser real, Docker real, modelo real ou decisão D1-D10. Ver FINAL_ENGINEERING_REPORT.md. Correção posterior 2026-12-25: IDs duplicados dos evals corrigidos (EV-CTR), M98 promovido; 32/74/16.",
     "counts_before": {
       "VERIFIED_COMPLETE": 13,
       "IMPLEMENTED_UNVERIFIED": 88,
       "PENDING": 21
     },
     "counts_after": {
-      "IMPLEMENTED_UNVERIFIED": 75,
-      "VERIFIED_COMPLETE": 31,
+      "VERIFIED_COMPLETE": 32,
+      "IMPLEMENTED_UNVERIFIED": 74,
       "PENDING": 16
     }
   }
