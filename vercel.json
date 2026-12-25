@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "src/app.js": {
+      "includeFiles": "{context/**,public/**,node_modules/marked/lib/marked.umd.js,node_modules/dompurify/dist/purify.min.js}"
+    }
+  }
+}
