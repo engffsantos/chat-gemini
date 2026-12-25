@@ -1,4 +1,5 @@
 import { estimateTokens } from "./prompt.js";
+import { checkInput } from "./policy.js";
 
 // Gateway de inferência: timeout, concorrência global, ledger de tokens com
 // reserva prévia e orçamento diário fail-closed para provedor real, retry
@@ -9,6 +10,21 @@ const TRANSIENT = new Set(["QUOTA", "UPSTREAM", "TIMEOUT"]);
 // Elegíveis a fallback (M9): inclui circuito aberto do primário.
 const FALLBACK_ELIGIBLE = new Set([...TRANSIENT, "CIRCUIT_OPEN"]);
 const coded = (code) => Object.assign(new Error(code), { code });
+
+// Apenas fake e Ollama comprovadamente em loopback são locais. O mesmo
+// critério governa orçamento e barreira de PII em cada tentativa.
+function isLocalProvider(provider) {
+  if (provider.name === "fake") return true;
+  if (provider.name !== "ollama") return false;
+  try {
+    const host = new URL(provider.baseUrl ?? "http://127.0.0.1:11434").hostname
+      .toLowerCase()
+      .replace(/^\[|\]$/g, "");
+    return ["127.0.0.1", "::1", "localhost"].includes(host);
+  } catch {
+    return false;
+  }
+}
 
 export class LlmGateway {
   constructor(
@@ -86,20 +102,7 @@ export class LlmGateway {
   }
 
   #reserve(provider, estimate) {
-    if (provider.name === "fake") return false;
-    // R6: Ollama loopback é local (isento); Ollama remoto consome orçamento
-    // como provedor real — orçamento zero bloqueia.
-    if (provider.name === "ollama") {
-      let host = "";
-      try {
-        host = new URL(provider.baseUrl ?? "http://127.0.0.1:11434").hostname
-          .toLowerCase()
-          .replace(/^\[|\]$/g, "");
-      } catch {
-        host = "";
-      }
-      if (["127.0.0.1", "::1", "localhost"].includes(host)) return false;
-    }
+    if (isLocalProvider(provider)) return false;
     if (this.maxTokensPerDay <= 0 || this.ledger.reservedTokens + estimate > this.maxTokensPerDay) {
       this.ledger.rejected += 1;
       throw coded("BUDGET");
@@ -113,6 +116,17 @@ export class LlmGateway {
     { systemInstruction, messages, maxOutputTokens, temperature, model, signal, estimate, pending },
   ) {
     if (this.#circuitOpen(provider.name)) throw coded("CIRCUIT_OPEN");
+    // O prompt efetivamente enviado inclui contexto, variáveis e memória.
+    // Valida antes de reservar orçamento ou iniciar qualquer chamada externa.
+    if (!isLocalProvider(provider)) {
+      const pii = checkInput(
+        [systemInstruction, ...messages.map((m) => m.text)].join("\n"),
+      ).piiFindings;
+      if (pii.length) {
+        this.ledger.rejected += 1;
+        throw Object.assign(coded("PII_BLOCKED"), { findings: pii });
+      }
+    }
     const isReal = this.#reserve(provider, estimate);
     const reserveDay = this.ledger.day;
     const releaseReserve = () => {

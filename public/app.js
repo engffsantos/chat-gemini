@@ -281,8 +281,19 @@ form.addEventListener("submit", async (event) => {
       const data = await response.json().catch(() => ({}));
       if (response.status === 401 && data.code === "NO_SESSION") {
         csrfToken = null;
-        await ensureSession();
-        placeholder.textContent = "Sessão renovada. Envie a pergunta novamente.";
+        currentConversationId = null;
+        chat.innerHTML = "";
+        conversationsEl.innerHTML = "";
+        conversationsEmpty.hidden = false;
+        input.value = message;
+        const renewed = await ensureSession();
+        await Promise.all([refreshConversations(), refreshUsage()]);
+        const notice =
+          renewed.authRequired && !renewed.authenticated
+            ? "Sessão renovada. Entre novamente para reenviar a pergunta."
+            : "Sessão renovada. Envie a pergunta novamente.";
+        addMessage("bot", notice);
+        announce(notice);
         return;
       }
       placeholder.textContent = data.error || STRINGS.genericError;

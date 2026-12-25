@@ -15,7 +15,13 @@ import {
   renderTemplateParts,
   parseStructuredOutput,
 } from "./services/agents.js";
-import { checkInput, redactSensitive, POLICY_VERSION } from "./services/policy.js";
+import {
+  checkInput,
+  redactSensitive,
+  redactStructured,
+  scanSensitive,
+  POLICY_VERSION,
+} from "./services/policy.js";
 import { ConversationStore, buildMemory } from "./services/conversations.js";
 
 const ERROR_MAP = {
@@ -30,6 +36,10 @@ const ERROR_MAP = {
   CIRCUIT_OPEN: [503, "Provedor temporariamente suspenso após falhas repetidas."],
   PROVIDER_DISABLED: [503, "Provedor desabilitado por configuração."],
   PROVIDER_DENIED: [403, "Nenhum provedor permitido para este agente."],
+  PII_BLOCKED: [
+    400,
+    "Dado pessoal detectado na requisição ao provedor externo. Remova o dado ou use o modo local.",
+  ],
   MODEL_MISMATCH: [422, "Modelo do agente diverge do modelo configurado."],
   STRUCTURED_OUTPUT_INVALID: [502, "Resposta do modelo fora do schema estruturado do agente."],
   INDEX_LIMIT: [413, "Limite do índice de conhecimento atingido."],
@@ -363,16 +373,7 @@ export function createApp(config, overrides = {}) {
         "Mensagem contém padrão de segredo e foi bloqueada antes do provedor.",
         { findings: inputPolicy.findings },
       );
-    // R7: PII detectada não sai para provedor externo; no fake/local só
-    // avisa (policyFindings na resposta, só tipo/contagem).
-    const externalProvider = ["gemini", "openai", "anthropic"].includes(provider.name);
-    if (externalProvider && inputPolicy.piiFindings.length)
-      return failPayload(
-        400,
-        "PII_BLOCKED",
-        "Mensagem contém dado pessoal detectado e foi bloqueada antes do provedor externo. Remova o dado ou use o modo local.",
-        { findings: inputPolicy.piiFindings },
-      );
+    // R7: o gateway aplica PII à tentativa efetiva, inclusive fallback.
     const epoch = session.epoch;
     try {
       const { documents: seedDocs } = syncAgentFromContext();
@@ -463,13 +464,17 @@ export function createApp(config, overrides = {}) {
         return failPayload(status, "ABORTED", text);
       }
       metrics.chatCalls += 1;
-      const answer = redactSensitive(result.text);
+      let answer = redactSensitive(result.text);
       // Saída estruturada do agente é validada localmente (B5/M57); inválida
       // não é entregue como sucesso nem persistida.
       let structured;
       if (agent.outputSchema) {
         try {
-          structured = parseStructuredOutput(result.text, agent.outputSchema);
+          const original = parseStructuredOutput(result.text, agent.outputSchema);
+          const sanitized = redactStructured(original);
+          answer = JSON.stringify(sanitized);
+          if (scanSensitive(answer).length) throw new Error("Saída estruturada sensível.");
+          structured = parseStructuredOutput(answer, agent.outputSchema);
         } catch {
           const [status, text] = ERROR_MAP.STRUCTURED_OUTPUT_INVALID;
           return failPayload(status, "STRUCTURED_OUTPUT_INVALID", text);
@@ -531,7 +536,12 @@ export function createApp(config, overrides = {}) {
       const code = ERROR_MAP[error?.code] ? error.code : "PROVIDER_ERROR";
       const [status, text] = ERROR_MAP[code];
       console.error(JSON.stringify({ requestId: req.requestId, code }));
-      return failPayload(status, code, text);
+      return failPayload(
+        status,
+        code,
+        text,
+        code === "PII_BLOCKED" ? { findings: error.findings ?? [] } : {},
+      );
     }
   };
   const chatHandler = async (req, res) => {

@@ -74,3 +74,21 @@ export function checkInput(text) {
     blocked: findings.some((f) => f.secret),
   };
 }
+
+// Aplique a política aos valores JSON já decodificados (incluindo escapes).
+// Chaves ou números sensíveis são recusados, não convertidos silenciosamente.
+export function redactStructured(value) {
+  if (typeof value === "string") return redactSensitive(value);
+  if (typeof value === "number" && scanSensitive(String(value)).length)
+    throw new Error("Saída estruturada com número sensível.");
+  if (Array.isArray(value)) return value.map(redactStructured);
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => {
+        if (scanSensitive(key).length) throw new Error("Saída estruturada com chave sensível.");
+        return [key, redactStructured(item)];
+      }),
+    );
+  }
+  return value;
+}

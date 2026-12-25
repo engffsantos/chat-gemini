@@ -114,3 +114,116 @@ test("R10 integral tem teto de chunks/chars", () => {
   assert.ok(ranked.length <= 100);
   assert.ok(ranked.reduce((a, r) => a + r.chunk.text.length, 0) <= 60_000);
 });
+
+test("PII bloqueia cada tentativa externa, inclusive fallback e agente que exclui fake", async () => {
+  let externalCalls = 0;
+  const external = {
+    name: "gemini",
+    generate: async () => {
+      externalCalls++;
+      return { text: "ok", usage: {} };
+    },
+  };
+  const fakeFail = {
+    name: "fake",
+    generate: async () => {
+      throw Object.assign(new Error("falha sintética"), { code: "UPSTREAM" });
+    },
+  };
+  const gw = new LlmGateway(fakeFail, {
+    maxTokensPerDay: 100_000,
+    fallbackProviders: [external],
+    allowFallback: true,
+  });
+  const piiReq = {
+    systemInstruction: "sys",
+    messages: [{ role: "user", text: "contato teste@exemplo.com" }],
+  };
+  for (const allowedProviders of [undefined, ["gemini"]]) {
+    await assert.rejects(
+      gw.generate({ ...piiReq, allowedProviders }),
+      (e) => e.code === "PII_BLOCKED",
+    );
+  }
+  assert.equal(externalCalls, 0);
+  const normal = await gw.generate(req);
+  assert.equal(normal.provider, "gemini");
+  assert.equal(externalCalls, 1);
+  const remoteOllama = { ...external, name: "ollama", baseUrl: "https://ollama.example.com" };
+  await assert.rejects(
+    new LlmGateway(remoteOllama, { maxTokensPerDay: 100_000 }).generate(piiReq),
+    (e) => e.code === "PII_BLOCKED",
+  );
+  assert.equal(externalCalls, 1);
+});
+
+test("PII em histórico, contexto ou variáveis bloqueia a tentativa externa real", async () => {
+  let calls = 0;
+  const gw = new LlmGateway(
+    {
+      name: "anthropic",
+      generate: async () => {
+        calls++;
+        return { text: "ok", usage: {} };
+      },
+    },
+    { maxTokensPerDay: 100_000 },
+  );
+  for (const request of [
+    { ...req, systemInstruction: "contato administrativo admin@exemplo.com" },
+    {
+      ...req,
+      messages: [{ role: "user", text: "histórico: contato teste@exemplo.com" }, ...req.messages],
+    },
+  ])
+    await assert.rejects(gw.generate(request), (e) => e.code === "PII_BLOCKED");
+  assert.equal(calls, 0);
+});
+
+test("API JSON/SSE propaga bloqueio de PII sem expor valores ao fallback", async (t) => {
+  let calls = 0;
+  const primary = {
+    name: "fake",
+    generate: async () => {
+      throw Object.assign(new Error("falha sintética"), { code: "UPSTREAM" });
+    },
+  };
+  const external = {
+    name: "openai",
+    generate: async () => {
+      calls++;
+      return { text: "ok", usage: {} };
+    },
+  };
+  const gateway = new LlmGateway(primary, {
+    maxTokensPerDay: 100_000,
+    fallbackProviders: [external],
+    allowFallback: true,
+  });
+  const app = createApp(loadConfig({ LLM_PROVIDER: "fake" }), { provider: primary, gateway });
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const s = await fetch(base + "/api/session");
+  const { csrfToken } = await s.json();
+  const headers = {
+    "content-type": "application/json",
+    cookie: s.headers.get("set-cookie").split(";")[0],
+    "x-csrf-token": csrfToken,
+  };
+  for (const route of ["/api/chat", "/api/chat/stream"]) {
+    const response = await fetch(base + route, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message: "preço do Item A, teste@exemplo.com" }),
+    });
+    assert.equal(response.status, 400);
+    const body = await response.text();
+    assert.ok(!body.includes("teste@exemplo.com"));
+    const data = JSON.parse(body);
+    assert.equal(data.code, "PII_BLOCKED");
+    assert.ok(data.findings.some((f) => f.type === "email"));
+  }
+  assert.equal(calls, 0);
+});

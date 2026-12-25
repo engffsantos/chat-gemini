@@ -102,3 +102,20 @@ test("axe-core em navegador real: sem violações WCAG A/AA detectáveis", async
   });
   expect(violations).toEqual([]);
 });
+
+test("sessão perdida: descarta a conversa anterior e restaura a pergunta para reenvio", async ({
+  page,
+}) => {
+  await ask(page, "Qual o preço do Item A?", "10 unidades");
+  await expect(page.locator('#conversations [aria-current="true"]')).toBeVisible();
+  await page.context().clearCookies();
+  await ask(page, "Qual o preço do Item B?", "Sessão renovada");
+  await expect(page.locator("#chat")).not.toContainText("Item A");
+  await expect(page.getByLabel("Sua pergunta")).toHaveValue("Qual o preço do Item B?");
+  await expect(page.locator("#conversations > li")).toHaveCount(0);
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.locator('#conversations [aria-current="true"]')).toContainText(
+    "Qual o preço do Item B?",
+  );
+  await expect(page.locator("#chat")).not.toContainText("Conversa não encontrada");
+});

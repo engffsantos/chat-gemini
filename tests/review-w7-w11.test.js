@@ -604,3 +604,51 @@ test("B5-B7 tipos de agente, republicação auditada, allowlist de modelo, Anthr
     (e) => e.code === "SECRET_IN_DOCUMENT" && !JSON.stringify(e.findings).includes("eeee"),
   );
 });
+
+test("saída estruturada redige PII decodificada antes de JSON/SSE e revalida schema", async (t) => {
+  const raw =
+    '{"contato":"teste\\u0040exemplo.com","nested":{"secreto":"ghp_' + "A".repeat(25) + '"}}';
+  const provider = { name: "fake", generate: async () => ({ text: raw, usage: {} }) };
+  const { server, base } = await start({}, { provider });
+  t.after(() => server.close());
+  const s = await session(base);
+  const schema = {
+    type: "object",
+    required: ["contato"],
+    properties: {
+      contato: { type: "string" },
+      nested: { type: "object", properties: { secreto: { type: "string" } } },
+    },
+  };
+  for (const [id, outputSchema] of [
+    ["seguro", schema],
+    [
+      "restrito",
+      {
+        ...schema,
+        properties: { ...schema.properties, contato: { type: "string", pattern: "@" } },
+      },
+    ],
+  ]) {
+    const response = await call(base, "/api/agents", s, {
+      body: {
+        config: { ...parseAgentConfig("Responda JSON."), id, outputSchema },
+      },
+    });
+    assert.equal(response.status, 201);
+  }
+  const body = { message: "Qual o preço do Item A?", agentId: "seguro" };
+  const response = await call(base, "/api/chat", s, { body });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.structured.contato, "[removido:email]");
+  assert.equal(data.structured.nested.secreto, "[removido:api_key]");
+  assert.deepEqual(JSON.parse(data.answer), data.structured);
+  const sse = await call(base, "/api/chat/stream", s, { body });
+  const stream = await sse.text();
+  assert.equal(sse.status, 200);
+  assert.ok(stream.includes("[removido:email]"));
+  assert.ok(!stream.includes("exemplo.com"));
+  const incompatible = await call(base, "/api/chat", s, { body: { ...body, agentId: "restrito" } });
+  assert.equal(incompatible.status, 502);
+});
