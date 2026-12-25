@@ -647,8 +647,18 @@ test("saída estruturada redige PII decodificada antes de JSON/SSE e revalida sc
   const sse = await call(base, "/api/chat/stream", s, { body });
   const stream = await sse.text();
   assert.equal(sse.status, 200);
-  assert.ok(stream.includes("[removido:email]"));
-  assert.ok(!stream.includes("exemplo.com"));
+  const events = stream.trim().split("\n\n").map((event) => {
+    const [type, payload] = event.split("\n");
+    return { type, data: JSON.parse(payload.slice("data: ".length)) };
+  });
+  const stitched = events
+    .filter((event) => event.type === "event: token")
+    .map((event) => event.data.text)
+    .join("");
+  assert.deepEqual(JSON.parse(stitched), data.structured);
+  const done = events.find((event) => event.type === "event: done");
+  assert.deepEqual(done.data.structured, data.structured);
+  assert.deepEqual(JSON.parse(done.data.answer), data.structured);
   const incompatible = await call(base, "/api/chat", s, { body: { ...body, agentId: "restrito" } });
   assert.equal(incompatible.status, 502);
 });
