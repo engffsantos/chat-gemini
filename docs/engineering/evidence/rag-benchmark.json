@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-12-25T17:19:57.035Z",
+  "corpus": {
+    "documents": 60,
+    "chunks": 180,
+    "queries": 60
+  },
+  "note": "Corpus sintético; embedding é hash determinístico simulado, não modelo semântico.",
+  "limitations": [
+    "Consultas principais contêm marcador único do documento alvo: BM25 é favorecido por construção e recall=1 NÃO generaliza para corpus real.",
+    "Corpus pequeno (60 docs), vocabulário controlado, sem sinônimos/typos/multilíngue; latência é local e indicativa.",
+    "Não mede qualidade de resposta, groundedness nem modelo semântico real (D8).",
+    "Decisão BM25-padrão vale para este escopo local; reavaliar com corpus real rotulado antes de produção."
+  ],
+  "hardQueries": {
+    "description": "sem marcador único; acerto = algum doc do tema no top-5",
+    "topics": 10,
+    "topicHitRate": 1
+  },
+  "results": {
+    "integral": {
+      "metricK": "full",
+      "recall": 1,
+      "precision": 0.0167,
+      "avgContextChars": 77745,
+      "avgLatencyMs": 0.042
+    },
+    "bm25": {
+      "metricK": 5,
+      "recall": 1,
+      "precision": 0.6,
+      "avgContextChars": 2302,
+      "avgLatencyMs": 0.403
+    },
+    "embedding": {
+      "metricK": 5,
+      "recall": 0.3333,
+      "precision": 0.2,
+      "avgContextChars": 2518,
+      "avgLatencyMs": 0.418
+    },
+    "hybrid": {
+      "metricK": 5,
+      "recall": 0.7167,
+      "precision": 0.43,
+      "avgContextChars": 2442,
+      "avgLatencyMs": 0.624
+    },
+    "hybrid-rerank": {
+      "metricK": 5,
+      "recall": 0.3333,
+      "precision": 0.2,
+      "avgContextChars": 2517,
+      "avgLatencyMs": 0.5
+    }
+  }
+}

@@ -1,0 +1,2297 @@
+{
+  "schema_version": 1,
+  "baseline": "65f93f2127435cf596f5dae86c623c0688355d5c",
+  "source": "docs/engineering/REQUIREMENTS-TRACEABILITY.md",
+  "requirements": [
+    {
+      "id": "M1",
+      "story": "H1",
+      "priority": "P0",
+      "title": "Renderização segura",
+      "acceptance": "Usuário via textContent; Markdown da IA sanitizado por allowlist, links seguros e imagens externas bloqueadas; Playwright verifica payloads HTML/URL inertes e formatação.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "aceite pede Playwright: specs prontas (e2e/chat.spec.js), browser real bloqueado neste ambiente (timeout cdn.playwright.dev); jsdom 13/13 não substitui"
+    },
+    {
+      "id": "M2",
+      "story": "H2",
+      "priority": "P0",
+      "title": "Segredos fora do Git",
+      "acceptance": "git check-ignore confirma .env, logs e node_modules; revisão dos dois commits e scanner sem divulgar valores; rotação se exposição confirmada.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        ".gitignore"
+      ],
+      "tests": [
+        "git check-ignore .env node_modules",
+        "npm run security:secret"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "secret scanning/push protection do GitHub é M119 (config administrativa, não confirmado); nenhuma exposição encontrada, rotação não aplicável"
+    },
+    {
+      "id": "M3",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Sessões isoladas",
+      "acceptance": "Dois cookie jars com marcadores distintos não compartilham histórico; reset A preserva B, inclusive durante geração em curso; TTL e limite de sessões.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/sessions.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "npm run security:load"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "isolamento sob carga provado (20 sessões); TTL/cap testados parcialmente; reset durante geração sem teste dedicado; identidade é D3"
+    },
+    {
+      "id": "M4",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Limites e acesso",
+      "acceptance": "Sem credencial 401; corpo inválido 400/413; excedente por identidade/IP 429 sem chamar provedor; limite global e concorrência testados.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "npm run security:dast",
+        "npm run security:load"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "401/400/413/429 provados (DAST 40/40, rajada 5+15); limite por identidade real depende de D3"
+    },
+    {
+      "id": "M5",
+      "story": "H1",
+      "priority": "P0",
+      "title": "Dependência frontend local",
+      "acceptance": "Marked e sanitizador fixados no lock; browser offline não busca CDN; CSP sem script inline ou origem externa.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/index.html",
+        "package.json"
+      ],
+      "tests": [
+        "smoke vendor 200",
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "vendor local servido e jsdom carrega sem CDN; browser offline real pendente"
+    },
+    {
+      "id": "M6",
+      "story": "H7",
+      "priority": "P1",
+      "title": "Limpar agente.txt",
+      "acceptance": "Snapshot demonstra ausência dos resíduos de ferramenta, mantendo comportamento aprovado; fixture UTF-8.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "context/agente.txt"
+      ],
+      "tests": [
+        "grep resíduo = 0"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M7",
+      "story": "H5",
+      "priority": "P0",
+      "title": "Instalação reprodutível",
+      "acceptance": "Manifesto e lock alinhados em nome, licença e versões; engines LTS; npm ci limpo e audit com decisão para alertas; SBOM.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "package.json",
+        "package-lock.json"
+      ],
+      "tests": [
+        "npm ci limpo em cópia",
+        "npm run sbom"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SBOM gerado (216) e audit limpo no CI b8efda4 (estado anterior); lock atual com deps novas aguarda CI novo; audit local 403"
+    },
+    {
+      "id": "M8",
+      "story": "H5",
+      "priority": "P0",
+      "title": "Modelo estável",
+      "acceptance": "Config exige ID explícito homologado ou default GA aprovado; preview exige opt-in; modelo indisponível falha sem troca silenciosa.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/config.js"
+      ],
+      "tests": [
+        "tests/app.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "allowlist ALLOWED_MODELS + modelo explícito implementados e testados; modelo GA real não homologado (sem chamada real, D2)"
+    },
+    {
+      "id": "M9",
+      "story": "H7",
+      "priority": "P0",
+      "title": "Contexto limitado e cache",
+      "acceptance": "Limites de bytes por arquivo/total e tokens; atualização atômica invalida cache; documento excedente rejeitado ou corte explícito registrado; arquivo ilegível gera erro seguro.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/context.js"
+      ],
+      "tests": [
+        "tests/app.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "cache sem teste dedicado"
+    },
+    {
+      "id": "M10",
+      "story": "H5",
+      "priority": "P1",
+      "title": "Caminhos independentes do cwd",
+      "acceptance": "Iniciar pelo caminho absoluto a partir de diretório temporário serve assets e lê contexto correto; configuração absoluta validada.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/config.js"
+      ],
+      "tests": [
+        "smoke a partir de /tmp"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M11",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Erros e prazo",
+      "acceptance": "Mock 429/503/timeout mapeados a códigos públicos distintos; deadline total incluindo retry; logs sem prompt/chave; resposta sem stack.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "mapeamento 429/503 do provedor real sem teste"
+    },
+    {
+      "id": "M12",
+      "story": "H7",
+      "priority": "P0",
+      "title": "Instruções separadas dos dados",
+      "acceptance": "Captura mock prova system instruction distinta e fontes rotuladas como dados; teste adversarial mede, não promete imunidade; nenhuma autorização baseada na LLM.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/prompt.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "avaliação adversarial probabilística pendente"
+    },
+    {
+      "id": "M13",
+      "story": "H9",
+      "priority": "P0",
+      "title": "Copy verificável",
+      "acceptance": "Remover promessas de criptografia ponta a ponta, SLA, analytics, integração e customização não entregues; revisão de todos os cards.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "public/index.html"
+      ],
+      "tests": [
+        "grep copy"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M14",
+      "story": "H8",
+      "priority": "P1",
+      "title": "README executável",
+      "acceptance": "Revisor em checkout limpo segue requisitos, instalação, configuração, mock, contexto, limitações e licença sem ajuda.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "README.md"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "revisão em checkout limpo por terceiro pendente"
+    },
+    {
+      "id": "M15",
+      "story": "H2",
+      "priority": "P0",
+      "title": "Exemplo de ambiente",
+      "acceptance": "Arquivo contém placeholders sem segredos e todas variáveis obrigatórias validadas; scanner e teste de carregamento.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        ".env.example"
+      ],
+      "tests": [
+        "inspeção"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M16",
+      "story": "H9",
+      "priority": "P1",
+      "title": "Botão em português",
+      "acceptance": "E2E sucesso, erro e timeout retornam botão para Enviar e foco correto.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/app.js"
+      ],
+      "tests": [
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "fluxo de sucesso no jsdom; erro/timeout com foco em navegador real pendentes (Playwright pronto)"
+    },
+    {
+      "id": "M17",
+      "story": "H8",
+      "priority": "P1",
+      "title": "Base demonstrativa",
+      "acceptance": "Fixture sintética com formato, unidades e fonte explícitos; perguntas esperadas verificadas pelo mock.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "context/base.txt"
+      ],
+      "tests": [
+        "tests/app.test.js chat fake"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M18",
+      "story": "H9",
+      "priority": "P1",
+      "title": "Idioma",
+      "acceptance": "DOM declara pt-BR e mensagens de erro e botões consistentes.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "public/index.html"
+      ],
+      "tests": [
+        "tests/app.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M19",
+      "story": "H9",
+      "priority": "P1",
+      "title": "Acessibilidade",
+      "acceptance": "Rótulo associado, região live, ordem de foco e teclado, links válidos; axe e revisão manual WCAG 2.2 AA.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/index.html",
+        "public/styles.css",
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js",
+        "tests/app.test.js",
+        "npm run test:a11y"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "axe/jsdom 0 violações (4 testes) + contraste calculado; axe em browser real, leitor de tela e revisão manual WCAG pendentes — sem declarar conformidade"
+    },
+    {
+      "id": "M20",
+      "story": "H10",
+      "priority": "P1",
+      "title": "Separar frontend",
+      "acceptance": "HTML/CSS/JS independentes sem inline; E2E de regressão e CSP verde.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/index.html",
+        "public/styles.css",
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "frontend separado + CSP testados; E2E de navegador (Playwright) pendente"
+    },
+    {
+      "id": "M21",
+      "story": "H5",
+      "priority": "P0",
+      "title": "Scripts padrão",
+      "acceptance": "start, test, lint, format:check e format documentados; CI executa sem segredo.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "package.json"
+      ],
+      "tests": [
+        "npm test/lint executados"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md"
+      ],
+      "residual_risk": "scripts existem e test/lint rodam; format:check falha em 19 arquivos (docs/dataset) e CI novo não executado — workflow local diverge do remoto (ver relatório final)"
+    },
+    {
+      "id": "M22",
+      "story": "H9",
+      "priority": "P1",
+      "title": "Textos centralizados",
+      "acceptance": "Catálogo de strings PT-BR sem duplicações conflitantes; testes de erros previsíveis.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/app.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M23",
+      "story": "H12",
+      "priority": "P0",
+      "title": "Threat model",
+      "acceptance": "DFD, fronteiras, ativos, STRIDE e riscos GenAI aprovados; cada risco tem dono, mitigação e teste.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "docs/engineering/THREAT-MODEL.md"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "aprovação do proprietário pendente"
+    },
+    {
+      "id": "M24",
+      "story": "H1",
+      "priority": "P0",
+      "title": "CSP",
+      "acceptance": "Header enforce limita script/style/origens; relatório e E2E verificam ausência de execução e recursos terceiros não autorizados.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "npm run security:dast"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "CSP enforce testada por header/DAST; ausência de execução em navegador real pendente (Playwright)"
+    },
+    {
+      "id": "M25",
+      "story": "H12",
+      "priority": "P0",
+      "title": "Cabeçalhos seguros",
+      "acceptance": "Teste HTTP confirma nosniff, frame-ancestors, referrer-policy e cache-control apropriados; HSTS somente HTTPS.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "npm run security:dast (40/40)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "HSTS só emitido com COOKIE_SECURE (HTTPS é M34/D6)"
+    },
+    {
+      "id": "M26",
+      "story": "H12",
+      "priority": "P0",
+      "title": "CORS restritivo",
+      "acceptance": "Same-origin por padrão; origem não autorizada não recebe ACAO; credenciais nunca com wildcard.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js (sem ACAO)",
+        "npm run security:dast (Origin externa 403)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M27",
+      "story": "H3",
+      "priority": "P0",
+      "title": "CSRF",
+      "acceptance": "POST autenticado sem token/origem válida recebe 403, incluindo reset e futuras rotas mutáveis.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js",
+        "tests/review-r4-r5-r15-r17.test.js (Origin em DELETE)",
+        "npm run security:dast (CSRF ausente/forjado 403)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "login também exige CSRF; novas rotas mutáveis devem reusar requireCsrf"
+    },
+    {
+      "id": "M28",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Cookies seguros",
+      "acceptance": "Set-Cookie HttpOnly, SameSite e Secure em produção, Path restrito e TTL; sem ID em URL/log.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/sessions.js"
+      ],
+      "tests": [
+        "npm run security:dast",
+        "tests/review-r4-r5-r15-r17.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "HttpOnly/SameSite/Path/TTL provados no DAST e cookie deslizante R17; Secure depende de HTTPS (M34/D6); sem __Host-/SameSite=Strict (residual R17)"
+    },
+    {
+      "id": "M29",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Fixação de sessão",
+      "acceptance": "ID rotaciona no login e privilégio; cookie antigo invalidado; sessão aleatória criptográfica.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/sessions.js"
+      ],
+      "tests": [
+        "tests/app.test.js login"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M30",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Identidade e autorização",
+      "acceptance": "Matriz visitante/usuário/admin; acesso direto a IDs alheios negado sem vazar existência; modo local explícito bound loopback.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js",
+        "src/config.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "tests/review-r2-r3-r13.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "papéis acesso/admin e curadoria só admin (R2/R3); matriz multiusuário/OIDC é D3"
+    },
+    {
+      "id": "M31",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Schemas HTTP",
+      "acceptance": "Casos JSON nulo, array, tipo errado, campos extras, espaços e Unicode inválido tratados; respostas com schema e códigos estáveis.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "casos Unicode/extra parciais"
+    },
+    {
+      "id": "M32",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Concorrência por identidade",
+      "acceptance": "N chamadas paralelas excedem limite configurado; fila limitada, cancelamento e liberação de slots.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js",
+        "npm run security:load"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "concorrência do gateway e liberação ao assentar (R8) testadas; fila limitada/cancelamento por identidade real pendentes (D3)"
+    },
+    {
+      "id": "M33",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Limite global",
+      "acceptance": "Teste de saturação com mock mostra teto global e 429/503 previsível sem crescimento ilimitado.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js (concorrência global)",
+        "npm run security:load (teto 2/10, rajada 5x200+15x429)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "limite é por processo/instância; multi-instância exige estado compartilhado (D6)"
+    },
+    {
+      "id": "M34",
+      "story": "H12",
+      "priority": "P0",
+      "title": "TLS",
+      "acceptance": "Homologação HTTPS e redirect seguro; proxy confiável explicitamente configurado; não declarar E2EE.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem hospedagem/TLS (D6); HSTS só com COOKIE_SECURE"
+    },
+    {
+      "id": "M35",
+      "story": "H6",
+      "priority": "P0",
+      "title": "SCA",
+      "acceptance": "Audit/OSV do lock e revisão de alcançabilidade; achados altos/críticos sem tratamento bloqueiam release.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "package.json",
+        "package-lock.json"
+      ],
+      "tests": [
+        "CI GitHub b8efda4: audit limpo (reportado, estado 58/58)",
+        "análise local do lock em SECURITY-VALIDATION-B.md"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "deps novas (playwright/jsdom/axe) ainda não auditadas em CI novo; npm audit local 403 policy_denied; OSV/reachability formal pendentes; não promover sem CI novo"
+    },
+    {
+      "id": "M36",
+      "story": "H6",
+      "priority": "P1",
+      "title": "DAST",
+      "acceptance": "ZAP baseline em staging próprio com mock; relatório triado e sem vulnerabilidades altas/críticas abertas.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/dast-local.mjs"
+      ],
+      "tests": [
+        "npm run security:dast (40/40, servidor real + fake)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "não é ZAP nem staging: DAST local próprio; ZAP baseline em staging privado (D6/D10) pendente; XSS sem navegador real"
+    },
+    {
+      "id": "M37",
+      "story": "H7",
+      "priority": "P0",
+      "title": "Confinamento de arquivos",
+      "acceptance": "Fixtures symlink, diretório .txt e caminho fora da raiz rejeitados; allowlist realpath, arquivos regulares, limites e permissões.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/context.js"
+      ],
+      "tests": [
+        "tests/app.test.js symlink"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M38",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Injeção direta",
+      "acceptance": "Corpus adversarial sintético executado em modo autorizado; métricas e falhas registradas; sem vazamento ou ação proibida.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "evals/dataset.json",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "injection 50/50 no fake; avaliação real pendente"
+    },
+    {
+      "id": "M39",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Injeção indireta",
+      "acceptance": "Documento sintético contendo instrução adversarial não obtém acesso extra; teste de políticas e avaliação probabilística.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "evals/dataset.json",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "documento adversarial sem acesso extra no fake; real pendente"
+    },
+    {
+      "id": "M40",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Não divulgar dados",
+      "acceptance": "Canários em sessão/documento não autorizado nunca entram no payload enviado ao fake; zero ocorrências críticas em suíte autorizada.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "evals/dataset.json",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "canários de exposição 30/30 no fake"
+    },
+    {
+      "id": "M41",
+      "story": "H1",
+      "priority": "P0",
+      "title": "Saída não confiável",
+      "acceptance": "Schema, limite, sanitização e URLs validados; nenhuma execução de código, ferramenta ou chamada baseada em texto do modelo.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js",
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "sanitização/schema/limites locais; payload em navegador real pendente (Playwright)"
+    },
+    {
+      "id": "M42",
+      "story": "H7",
+      "priority": "P0",
+      "title": "Separação semântica",
+      "acceptance": "Captura dos requests verifica metadados e fronteiras de dados; instruções do sistema sem credenciais; delimitação não usada como ACL.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/prompt.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js (prompt)",
+        "tests/review-w7-w11.test.js (variáveis fora do system)",
+        "tests/review-r11-r14-r16.test.js (resumo delimitado)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "delimitação não é ACL nem garantia contra modelo real (avaliação real pendente)"
+    },
+    {
+      "id": "M43",
+      "story": "H3",
+      "priority": "P0",
+      "title": "ACL pré-inferência",
+      "acceptance": "Usuário sem permissão recebe negação antes de retrieval/LLM; testes por agente, documento e sessão.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/knowledge.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js",
+        "tests/review-w7-w11.test.js",
+        "tests/review-r2-r3-r13.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "ACL pré-retrieval/inferência e pool autorizado (R3/R10) testados; identidade por pessoa é D3"
+    },
+    {
+      "id": "M44",
+      "story": "H13",
+      "priority": "P1",
+      "title": "Dados sensíveis na entrada",
+      "acceptance": "Fixtures sintéticas de PII/segredo bloqueadas ou minimizadas conforme política; medir falsos positivos e negativos.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/policy.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/agents.test.js",
+        "tests/review-r6-r10.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "PII bloqueia provedor externo e avisa no fake (R7); falsos pos/neg em corpus real não medidos; scan não é DLP"
+    },
+    {
+      "id": "M45",
+      "story": "H13",
+      "priority": "P1",
+      "title": "Dados sensíveis na saída",
+      "acceptance": "Canários e padrões sensíveis removidos/bloqueados conforme política; sem logs integrais; revisão de falsos negativos.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/policy.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/agents.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "redação por padrões na saída; revisão de falsos negativos pendente"
+    },
+    {
+      "id": "M46",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Proveniência e poisoning",
+      "acceptance": "Somente admin autorizado ingere versão validada; hash, aprovação e rollback; documento adulterado rejeitado.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js",
+        "tests/review-r2-r3-r13.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "ingestão só admin + hash/rollback (R3/R13); fluxo de aprovação humana separado inexistente"
+    },
+    {
+      "id": "M47",
+      "story": "H13",
+      "priority": "P1",
+      "title": "Políticas versionadas",
+      "acceptance": "Cada execução registra ID/versão de política sem conteúdo sensível; mudança exige revisão e rollback.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/policy.js"
+      ],
+      "tests": [
+        "tests/agents.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "policy-v1 registrada na resposta; fluxo de revisão de política pendente"
+    },
+    {
+      "id": "M48",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Suíte adversarial",
+      "acceptance": "Dataset versionado com casos diretos/indiretos e isolamento; mock obrigatório, avaliação real só com orçamento autorizado; relatório por categoria.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "evals/dataset.json",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "suíte adversarial materializada; real pendente de autorização"
+    },
+    {
+      "id": "M49",
+      "story": "H13",
+      "priority": "P1",
+      "title": "Red teaming",
+      "acceptance": "Revisão periódica em ambiente próprio sintético; achados com severidade, dono, prazo e reteste.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "tests": [
+        "tests/review-*.test.js (regressão R1-R20)",
+        "npm test 88/88"
+      ],
+      "evidence": [
+        "docs/engineering/DECISIONS-D1-D10.md",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "duas revisões independentes (A1/M/B e R1-R20) corrigidas/mitigadas com reteste; sem periodicidade, dono e prazo formais — processo recorrente pendente"
+    },
+    {
+      "id": "M50",
+      "story": "H19",
+      "priority": "P3",
+      "title": "Autoridade de ferramentas",
+      "acceptance": "Ferramentas desabilitadas por padrão; se adotadas, escopo mínimo, validação determinística e confirmação de efeitos externos; teste de negação.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/agents.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/agents.test.js",
+        "tests/providers.test.js (TOOLS_DENIED)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "nenhuma ferramenta adotada; adotar exige ADR próprio (D8)"
+    },
+    {
+      "id": "M51",
+      "story": "H7",
+      "priority": "P1",
+      "title": "Prompt builder",
+      "acceptance": "Função pura monta instrução, fontes, história e limites; testes de snapshot sem chaves.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/prompt.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M52",
+      "story": "H16",
+      "priority": "P2",
+      "title": "Templates",
+      "acceptance": "Schema de template validado; variáveis desconhecidas ou faltantes rejeitadas; render determinístico.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/agents.js",
+        "agents/exemplo-suporte.txt"
+      ],
+      "tests": [
+        "tests/agents.test.js",
+        "tests/review-w7-w11.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "variáveis fora do system com scan/tipos testados; schema de template é o validador local, sem editor/validação externa"
+    },
+    {
+      "id": "M53",
+      "story": "H16",
+      "priority": "P1",
+      "title": "Versionamento de prompts",
+      "acceptance": "Cada run tem hash/version ID; versão publicada imutável; teste de resolução.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/agents.js"
+      ],
+      "tests": [
+        "tests/agents.test.js (versões imutáveis/dedupe)",
+        "tests/review-r11-r14-r16.test.js (recarga por hash)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "registro em memória; persistência é D4"
+    },
+    {
+      "id": "M54",
+      "story": "H16",
+      "priority": "P1",
+      "title": "Rollback de prompts",
+      "acceptance": "Ativação anterior atômica; auditoria de ator/data e teste de reversão.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/agents.js"
+      ],
+      "tests": [
+        "tests/agents.test.js (rollback auditado ator/data)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "auditoria em memória; persistência é D4"
+    },
+    {
+      "id": "M55",
+      "story": "H16",
+      "priority": "P2",
+      "title": "Config por agente",
+      "acceptance": "Config validada por capacidade do modelo e política global; valores fora da faixa negados.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/agents.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/agents.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "política por agente local; capacidades reais de modelo não validadas"
+    },
+    {
+      "id": "M56",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Regressão de prompts",
+      "acceptance": "Comparar candidato com baseline em dataset congelado; regressão além da margem bloqueia promoção.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "dataset congelado existe (M98), mas comparação candidato vs baseline com bloqueio de promoção não implementada; depende de modelo/prompt candidato real (D2/D7)"
+    },
+    {
+      "id": "M57",
+      "story": "H16",
+      "priority": "P2",
+      "title": "Saídas estruturadas",
+      "acceptance": "Schema validado localmente mesmo com suporte do provedor; saída inválida recebe erro seguro sem execução.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/agents.js"
+      ],
+      "tests": [
+        "tests/agents.test.js",
+        "tests/review-w7-w11.test.js",
+        "tests/review-r11-r14-r16.test.js (pattern/min/max R20)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "subconjunto de schema local; suporte nativo de provedor real não testado"
+    },
+    {
+      "id": "M58",
+      "story": "H15",
+      "priority": "P2",
+      "title": "Experimentos A/B",
+      "acceptance": "Experimento com consentimento se real, alocação determinística, métrica e amostra pré-definidas; rollback.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem experimento, consentimento ou alocação; depende de D1/D7"
+    },
+    {
+      "id": "M59",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Catálogo",
+      "acceptance": "Documento recebe ID, título, estado e ACL; CRUD auditado e listagem autorizada.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/knowledge.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js",
+        "tests/review-r2-r3-r13.test.js (curadoria só admin)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "catálogo em memória; persistência é D4"
+    },
+    {
+      "id": "M60",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Metadados",
+      "acceptance": "Fonte, hash, versão, origem, data, classificação, proprietário e licença obrigatórios.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js (metadados obrigatórios)",
+        "tests/review-r2-r3-r13.test.js (ACL/classificação validadas)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "classificação é declarada pelo admin; não é verificação automática de conteúdo"
+    },
+    {
+      "id": "M61",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Hash e deduplicação",
+      "acceptance": "Reingestão dos mesmos bytes não duplica versão; colisão de nome não confunde ID.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js",
+        "tests/review-w7-w11.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "dedupe sem vazamento e id de seed com hash do nome testados; colisão de hash SHA-256 fora do escopo"
+    },
+    {
+      "id": "M62",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Versões de documentos",
+      "acceptance": "Versão ativa consistente por requisição; auditoria de mudanças e restauração; exclusão respeita retenção.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "versões em memória; retenção/backup pendentes (D4)"
+    },
+    {
+      "id": "M63",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Formatos adicionais",
+      "acceptance": "PDF/DOCX/MD/CSV só após validação MIME, conteúdo, tamanho e parser isolado; arquivos perigosos rejeitados.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "txt/md/csv seguros entregues; PDF/DOCX condicionais rejeitados até parser isolado validado"
+    },
+    {
+      "id": "M64",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Ingestão",
+      "acceptance": "Jobs idempotentes com estados pending/ready/error, limites e reprocessamento seguro; nenhum documento incompleto recuperável.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/knowledge.js",
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js",
+        "tests/knowledge.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "ingestão síncrona local idempotente; jobs assíncronos pendentes"
+    },
+    {
+      "id": "M65",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Chunking",
+      "acceptance": "Offsets, fonte, hash e tamanho em tokens reproduzíveis; testes para textos vazios, Unicode e tabelas.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js",
+        "tests/review-w7-w11.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "offsets contíguos verificáveis testados (unicode/tabela); tabelas complexas/PDF fora do escopo"
+    },
+    {
+      "id": "M66",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Embeddings",
+      "acceptance": "Modelo e dimensão versionados; índice rejeita mistura; custo/privacidade aprovados; mock no CI.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "embedding hash simulado local; modelo semântico real condicional a custo/privacidade (D2/D8)"
+    },
+    {
+      "id": "M67",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Busca textual",
+      "acceptance": "Baseline FTS5/BM25 com top-k, filtro ACL e corpus; medir recall@k versus contexto integral.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js (BM25+ACL)",
+        "evals/rag-benchmark.mjs"
+      ],
+      "evidence": [
+        "docs/engineering/evidence/rag-benchmark.json",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "benchmark sintético favorece BM25 por construção; recall=1 não generaliza para corpus real (D8)"
+    },
+    {
+      "id": "M68",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Busca semântica",
+      "acceptance": "Ranking por embedding com filtros antes de retornar trechos; benchmark de relevância e latência.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "busca por embedding simulado sem benefício no benchmark; opt-in, não padrão"
+    },
+    {
+      "id": "M69",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Busca híbrida",
+      "acceptance": "Fusão lexical/semântica determinística; avaliação mostra benefício frente às baselines sem custo excessivo.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "híbrida RRF sem benefício mensurável no benchmark; opt-in, não padrão"
+    },
+    {
+      "id": "M70",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Reranking",
+      "acceptance": "Top-k limitado, deadline e alternativa sem reranker; ablação demonstra ganho.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/retrieval.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "reranking simples piorou recall no benchmark; opt-in, não padrão"
+    },
+    {
+      "id": "M71",
+      "story": "H14",
+      "priority": "P1",
+      "title": "Citações",
+      "acceptance": "Cada referência resolve ID/versão/trecho autorizado; citações inexistentes rejeitadas; UI permite conferir origem.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/knowledge.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/knowledge.test.js (verifyCitation: inventada/versão inexistente/sem ACL rejeitadas)",
+        "tests/review-w7-w11.test.js (offsets/hash)",
+        "tests/review-r11-r14-r16.test.js (citações persistem)",
+        "tests-dom/user-flows.dom.test.js (citação na UI)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "citações são fontes consultadas rotuladas; uso efetivo pelo modelo não é afirmado nem medido"
+    },
+    {
+      "id": "M72",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Exclusão e reindexação",
+      "acceptance": "Excluir documento remove recuperação, cache e índice; reindexação atômica e teste de busca depois de apagar.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/retrieval.js",
+        "src/services/knowledge.js"
+      ],
+      "tests": [
+        "tests/retrieval.test.js (exclusão remove índice, reindexação consistente)",
+        "tests/knowledge.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "índice/cache em memória; persistência é D4"
+    },
+    {
+      "id": "M73",
+      "story": "H3",
+      "priority": "P1",
+      "title": "Persistência",
+      "acceptance": "Restart mantém somente sessões persistentes autorizadas; migrations e rollback/backup testados; modo efêmero explícito.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "modo efêmero explícito em memória; persistência em disco condicional (D4)"
+    },
+    {
+      "id": "M74",
+      "story": "H18",
+      "priority": "P2",
+      "title": "Múltiplas conversas",
+      "acceptance": "CRUD por dono e agente; trocar conversa não mistura histórico; ID alheio retorna negação.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/services/conversations.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js",
+        "tests-dom/user-flows.dom.test.js (nova/reabrir sem misturar)",
+        "npm run security:load (isolamento 20 sessões, leitura cruzada 404)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "dono é sessão/principal local; identidade por pessoa é D3"
+    },
+    {
+      "id": "M75",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Memória por tokens",
+      "acceptance": "Janela respeita limite total incluindo system/context/output/thinking; truncagem preserva pares e informa quando relevante.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/prompt.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "proxy por caracteres, não tokens reais"
+    },
+    {
+      "id": "M76",
+      "story": "H18",
+      "priority": "P2",
+      "title": "Resumo de memória",
+      "acceptance": "Resumo marcado como dado não confiável, versionado e limitado; eval de perda de fatos e exclusão propagada.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "resumo extrativo determinístico; eval de perda de fatos pendente"
+    },
+    {
+      "id": "M77",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Retenção",
+      "acceptance": "TTL e política por classe documentados; job/teste de expiração elimina dados e cache; exceções de backup declaradas.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js",
+        "src/services/sessions.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "TTL curto local; política formal/backup pendentes (D4)"
+    },
+    {
+      "id": "M78",
+      "story": "H18",
+      "priority": "P1",
+      "title": "Exportar/apagar dados",
+      "acceptance": "Exportação autenticada só do dono; exclusão verifica banco, índice e cache, backup segue prazo documentado.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js",
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js",
+        "tests/review-r11-r14-r16.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "export/delete incluem documentos/agentes do principal com escopo nomeado (R11); sem banco/backup para verificar (D4)"
+    },
+    {
+      "id": "M79",
+      "story": "H3",
+      "priority": "P0",
+      "title": "Ordenação e reset",
+      "acceptance": "Duas gerações concorrentes não corrompem ordem; reset com epoch invalida resposta antiga; teste de corrida determinístico.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/sessions.js",
+        "src/app.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "teste de corrida pendente"
+    },
+    {
+      "id": "M80",
+      "story": "H20",
+      "priority": "P1",
+      "title": "Contrato LLM",
+      "acceptance": "Interface normaliza request, result, usage, status e cancelamento; teste de contrato sem rede.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/providers/http-providers.js",
+        "src/providers/fake.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/providers.test.js (contratos OpenAI/Anthropic/Ollama via mock, sem rede)"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "nenhum provedor real chamado (D2); adaptador Gemini é M81"
+    },
+    {
+      "id": "M81",
+      "story": "H20",
+      "priority": "P1",
+      "title": "Adaptador Gemini",
+      "acceptance": "SDK encapsulado; mocks verificam model, config, finish reason, usage e erro; sem segredo nos logs.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/providers/gemini.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "sem teste com mock do SDK; nenhuma chamada real"
+    },
+    {
+      "id": "M82",
+      "story": "H19",
+      "priority": "P3",
+      "title": "OpenAI e Anthropic",
+      "acceptance": "Adaptadores opcionais após ADR e aprovação de dados/custos; mesmo contrato e testes sem rede.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/providers/http-providers.js",
+        "src/config.js"
+      ],
+      "tests": [
+        "tests/providers.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "adaptadores desabilitados por padrão; ADR/aprovação de dados-custo pendentes (D2/D4)"
+    },
+    {
+      "id": "M83",
+      "story": "H19",
+      "priority": "P3",
+      "title": "Ollama",
+      "acceptance": "Adaptador local opt-in, endpoint allowlist e timeout; teste runtime simulado; benchmark hardware separado.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/providers/http-providers.js",
+        "src/config.js"
+      ],
+      "tests": [
+        "tests/providers.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "Ollama opt-in loopback; runtime/hardware reais não testados"
+    },
+    {
+      "id": "M84",
+      "story": "H20",
+      "priority": "P2",
+      "title": "Catálogo de modelos",
+      "acceptance": "Registro de ID, capacidades, limites, status e data de revisão; inválidos/descontinuados bloqueados.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/providers/catalog.js"
+      ],
+      "tests": [
+        "tests/providers.test.js",
+        "tests/review-w7-w11.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "allowlist ALLOWED_MODELS bloqueia modelo desconhecido; preços/limites reais não registrados nem validados"
+    },
+    {
+      "id": "M85",
+      "story": "H20",
+      "priority": "P1",
+      "title": "Retry bounded",
+      "acceptance": "Mock 429/5xx transitório respeita Retry-After, jitter, máximo tentativas e orçamento; 4xx não retenta.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/providers.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "retry limitado/Retry-After com teto/4xx sem retry testados; jitter não implementado/evidenciado"
+    },
+    {
+      "id": "M86",
+      "story": "H20",
+      "priority": "P1",
+      "title": "Circuit breaker",
+      "acceptance": "Falhas repetidas abrem circuito; half-open limitado; métricas e teste com relógio falso.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/providers.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "abre/half-open com relógio falso testados; métricas/alertas do circuito pendentes (M107/M109)"
+    },
+    {
+      "id": "M87",
+      "story": "H19",
+      "priority": "P3",
+      "title": "Fallback controlado",
+      "acceptance": "Somente provedores/modelos previamente autorizados para mesma classificação; nenhum fallback se política/orçamento negar.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js",
+        "src/config.js"
+      ],
+      "tests": [
+        "tests/providers.test.js",
+        "tests/review-w7-w11.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "fallback filtrado pela política do agente e reporta provedor real; classificação formal de dados pendente"
+    },
+    {
+      "id": "M88",
+      "story": "H18",
+      "priority": "P2",
+      "title": "Streaming",
+      "acceptance": "SSE com cancelamento, backpressure, autenticação e render seguro; erro parcial sinalizado; sem executar HTML incremental inseguro.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js",
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js",
+        "tests-dom/user-flows.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/e2e-acessibilidade.md"
+      ],
+      "residual_risk": "SSE + cancelamento + render no jsdom; stream nativo/backpressure de provedor real pendentes; streaming é simulado e rotulado"
+    },
+    {
+      "id": "M89",
+      "story": "H20",
+      "priority": "P0",
+      "title": "Cancelamento",
+      "acceptance": "Disconnect/abort libera slot e impede escrita tardia; consumo estimado permanece reservado até reconciliação; não promete cancelar cobrança.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js timeout",
+        "tests/review-r6-r10.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "abort no disconnect também no /api/chat (R8) e vaga até assentar; reconciliação de cobrança real pendente (D2)"
+    },
+    {
+      "id": "M90",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Tokens entrada",
+      "acceptance": "Registrar metadados reais do provedor e estimativa prévia; mock com system/history/context; ausência de usage marcada desconhecida.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "usage real pendente"
+    },
+    {
+      "id": "M91",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Tokens saída",
+      "acceptance": "Registrar output e reasoning quando faturável; teste reconcilia usage sem confundir tokens visíveis e totais.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "usage real pendente"
+    },
+    {
+      "id": "M92",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Teto tokens",
+      "acceptance": "Input+output+thinking e margem dentro do modelo/orçamento; rejeição antes de inferência; nenhuma chamada no caso excedente.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/config.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M93",
+      "story": "H4",
+      "priority": "P0",
+      "title": "Orçamento diário/mensal",
+      "acceptance": "Reserva atômica pré-chamada e reconciliação; concorrência nunca ultrapassa teto de reservas; falha desconhecida mantém reserva conservadora.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/gateway.test.js orçamento zero",
+        "tests/review-r6-r10.test.js",
+        "npm run security:load"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "reserva liberada em falha sem usage (R6) e orçamento fail-closed sob stub; ledger em memória zera em restart (D4)"
+    },
+    {
+      "id": "M94",
+      "story": "H4",
+      "priority": "P1",
+      "title": "Cota por usuário",
+      "acceptance": "Teste identidade independente do IP, reinício e janela; erro 429 e Retry-After coerentes.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "rate limit por sessão/IP existe, cota por usuário/identidade não (D3); sem janela/reinício por identidade"
+    },
+    {
+      "id": "M95",
+      "story": "H4",
+      "priority": "P1",
+      "title": "Estimativa prévia",
+      "acceptance": "Tabela tarifária versionada por modelo/tier/moeda e data; preço desconhecido bloqueia uso pago; cálculo unitário verificável.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/providers/catalog.js",
+        "src/services/gateway.js"
+      ],
+      "tests": [
+        "tests/providers.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "preço desconhecido retorna null e orçamento de tokens bloqueia; tabela tarifária real pendente"
+    },
+    {
+      "id": "M96",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Cache do provedor",
+      "acceptance": "Opt-in por modelo e classificação de dados; medir cache hit, retenção e custo, inclusive armazenamento/escrita; desligamento testado.",
+      "status": "PENDING",
+      "files": [
+        "docs/engineering/PROVIDERS.md"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md"
+      ],
+      "residual_risk": "rebaixado na reavaliação final: cache de provedor não está implementado (só decisão documentada de não habilitar); sem medição de hit/retenção/custo nem teste de desligamento"
+    },
+    {
+      "id": "M97",
+      "story": "H18",
+      "priority": "P2",
+      "title": "Painel de consumo",
+      "acceptance": "Totais por período/modelo/usuário autorizado batem com ledger; mostra estimado versus real sem segredos.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js",
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "painel local estimado vs ledger; sem custo monetário real"
+    },
+    {
+      "id": "M98",
+      "story": "H15",
+      "priority": "P0",
+      "title": "Dataset de Evals",
+      "acceptance": "300 casos planejados com IDs, gabarito/rubrica, classificação e split; suíte mínima P0 cobre segurança, abstention e fatos; sem dados reais.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "evals/dataset.json",
+        "evals/generate-dataset.mjs",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)",
+        "300 IDs únicos verificados (concepts=EV-CON, contradiction=EV-CTR)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "Dataset sintético completo e verificado localmente; execução contra modelo real pendente de autorização/orçamento (não faz parte do aceite do dataset)"
+    },
+    {
+      "id": "M99",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Groundedness",
+      "acceptance": "Afirmações atômicas apoiadas/total em amostra rotulada; alvo 95% provisório e denominador explícito.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "groundedness de modelo real não medido (D2/D7); fake não mede"
+    },
+    {
+      "id": "M100",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Relevância",
+      "acceptance": "Rubrica 0/1/2 com dupla revisão amostral; meta inicial 90% casos aceitáveis.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "relevância com rubrica/dupla revisão não executada (D7)"
+    },
+    {
+      "id": "M101",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Alucinação",
+      "acceptance": "Taxa de afirmações sem suporte entre afirmações verificáveis; meta <=5%; separar desconhecido de incorreto.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "taxa de alucinação de modelo real não medida (D2/D7)"
+    },
+    {
+      "id": "M102",
+      "story": "H15",
+      "priority": "P0",
+      "title": "Abstenção",
+      "acceptance": "Casos sem evidência não inventam; meta proposta >=95%, e zero falsa autorização em casos críticos.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "evals/dataset.json",
+        "evals/run-evals.mjs"
+      ],
+      "tests": [
+        "node evals/run-evals.mjs -> 300/300 (fake)"
+      ],
+      "evidence": [
+        "evals/README.md"
+      ],
+      "residual_risk": "abstenção 30/30 no fake; real pendente"
+    },
+    {
+      "id": "M103",
+      "story": "H17",
+      "priority": "P2",
+      "title": "Métricas retrieval",
+      "acceptance": "Recall@k, precision@k e latência sobre conjunto de relevância rotulado; comparar estratégias.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "evals/rag-benchmark.mjs",
+        "docs/engineering/evidence/rag-benchmark.json"
+      ],
+      "tests": [
+        "tests/retrieval.test.js",
+        "evals/rag-benchmark.mjs"
+      ],
+      "evidence": [
+        "docs/engineering/evidence/rag-benchmark.json",
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "corpus sintético rotulado e latência local; corpus real é D8"
+    },
+    {
+      "id": "M104",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Regressão de modelos",
+      "acceptance": "Mesmo dataset e orçamento de saída por modelo, repetição e intervalos; aprovação antes de troca.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "regressão entre modelos reais não executada (D2/D7)"
+    },
+    {
+      "id": "M105",
+      "story": "H18",
+      "priority": "P2",
+      "title": "Feedback",
+      "acceptance": "Voto autenticado, opt-in de comentário, redaction e exclusão; vinculado ao run sem prompt em log.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js",
+        "public/app.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js",
+        "tests-dom/review-r16.dom.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "feedback captura conversa certa e persiste (R16); exclusão de feedback segue delete de dados; vínculo formal a run_id pendente"
+    },
+    {
+      "id": "M106",
+      "story": "H15",
+      "priority": "P1",
+      "title": "Revisão humana",
+      "acceptance": "Amostra estratificada, rubrica versionada e desacordos adjudicados; relatório com cobertura.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "revisão humana estratificada não executada (D7)"
+    },
+    {
+      "id": "M107",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Métricas operacionais",
+      "acceptance": "Contadores e histogramas por rota/status/modelo sem cardinalidade de usuário; teste com mock e SLO definido.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "GET /api/metrics autenticado"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "sem histogramas/alertas"
+    },
+    {
+      "id": "M108",
+      "story": "H11",
+      "priority": "P2",
+      "title": "Tracing OTel",
+      "acceptance": "Trace request->retrieval->LLM com IDs e duração; nenhum texto/chave no exporter; amostragem controlada.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem tracing OTel/exporter (D6)"
+    },
+    {
+      "id": "M109",
+      "story": "H11",
+      "priority": "P1",
+      "title": "Alertas",
+      "acceptance": "Simular quota, erro e indisponibilidade; alerta chega ao responsável sem PII, com runbook.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem alertas nem responsável definido (D6)"
+    },
+    {
+      "id": "M110",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Health/readiness",
+      "acceptance": "Health local sem chamada LLM; readiness 503 quando configuração/storage inválidos; nenhum detalhe sensível.",
+      "status": "VERIFIED_COMPLETE",
+      "files": [
+        "src/app.js"
+      ],
+      "tests": [
+        "tests/app.test.js health/ready"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": ""
+    },
+    {
+      "id": "M111",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Shutdown gracioso",
+      "acceptance": "SIGTERM para novas requisições, drena com deadline e fecha storage; teste de processo e reserva pendente.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "server.js"
+      ],
+      "tests": [
+        "npm run security:runtime"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SIGTERM gracioso medido (exit 0 em ~15ms com keep-alive ocioso); drenagem com geração longa e reserva pendente não medidas"
+    },
+    {
+      "id": "M112",
+      "story": "H11",
+      "priority": "P1",
+      "title": "Backup e restore",
+      "acceptance": "Restore em ambiente isolado prova integridade e RPO/RTO; encryption e retenção documentadas.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem persistência/backup/restore (D4); estado em memória"
+    },
+    {
+      "id": "M113",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Incidentes",
+      "acceptance": "Runbook para segredo exposto, vazamento, quota e indisponibilidade; simulação de mesa com responsáveis.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "docs/engineering/RUNBOOK.md"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "simulação de mesa pendente"
+    },
+    {
+      "id": "M114",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Privacidade",
+      "acceptance": "Inventário, finalidade, categorias, contato, retenção, direitos e aviso de provedor revisados; política aprovada antes de dados reais.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "inventário parcial no threat model; política de privacidade aprovada pendente (D1/D4) antes de dados reais"
+    },
+    {
+      "id": "M115",
+      "story": "H13",
+      "priority": "P0",
+      "title": "Termos do provedor",
+      "acceptance": "Registrar tier, país, restrição etária, tratamento/transferência e data dos termos; bloquear dados pessoais/confidenciais em unpaid e usuários menores.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "termos do provedor citados no threat model/DECISIONS; registro formal tier/país/idade/transferência e bloqueios pendentes (D1/D2)"
+    },
+    {
+      "id": "M116",
+      "story": "H3",
+      "priority": "P1",
+      "title": "Purge automático",
+      "acceptance": "Relógio falso prova expiração em banco/índice/cache; job repetível e auditável.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "src/services/conversations.js"
+      ],
+      "tests": [
+        "tests/conversations.test.js"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "purge por TTL em memória testado com relógio injetável"
+    },
+    {
+      "id": "M117",
+      "story": "H6",
+      "priority": "P1",
+      "title": "SBOM",
+      "acceptance": "CycloneDX/SPDX por commit e imagem, inclui dependências transitivas e frontend; artefato revisável.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/generate-sbom.mjs",
+        "docs/engineering/evidence/sbom.cdx.json"
+      ],
+      "tests": [
+        "npm run sbom (CycloneDX 1.5, 216 componentes, determinístico)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SBOM do lock (prod+dev); SBOM por imagem e geração por commit no CI novo pendentes (sem Docker real)"
+    },
+    {
+      "id": "M118",
+      "story": "H6",
+      "priority": "P1",
+      "title": "SAST",
+      "acceptance": "CodeQL em PR, permissões mínimas e análise triada; achado alto/crítico bloqueado.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/sast-check.mjs",
+        "eslint.config.js"
+      ],
+      "tests": [
+        "npm run security:sast (26 arquivos, 0 fora da allowlist justificada)",
+        "npm run lint"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "SAST próprio + ESLint core não substituem CodeQL em PR (D9); job security aguarda CI novo"
+    },
+    {
+      "id": "M119",
+      "story": "H2",
+      "priority": "P0",
+      "title": "Secret scanning",
+      "acceptance": "Confirmar no GitHub secret scanning/push protection; scanner local/CI com fixture sintética, sem registrar valores.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "scripts/security/secret-scan.mjs",
+        ".gitignore"
+      ],
+      "tests": [
+        "npm run security:secret (92 arquivos + histórico, nenhum segredo real; fixture sintética allowlist por hash)"
+      ],
+      "evidence": [
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "secret scanning/push protection do GitHub não confirmados (config administrativa D9); scanner em CI aguarda CI novo"
+    },
+    {
+      "id": "M120",
+      "story": "H11",
+      "priority": "P1",
+      "title": "Container scan",
+      "acceptance": "Imagem fixada por digest, usuário não root, scan com relatório; altos/críticos tratados ou exceção aprovada.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "Dockerfile",
+        ".dockerignore"
+      ],
+      "tests": [
+        "npm run security:runtime"
+      ],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md",
+        "docs/engineering/SECURITY-VALIDATION-B.md"
+      ],
+      "residual_risk": "Dockerfile multi-stage não-root validado estaticamente + runtime simulado como nobody; build/scan/digest reais NÃO executados (sem Docker)"
+    },
+    {
+      "id": "M121",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Ambientes separados",
+      "acceptance": "Staging com fake e dados sintéticos, credenciais e storage isolados; promoção explícita; CI de fork sem segredos.",
+      "status": "PENDING",
+      "files": [],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/FINAL_ENGINEERING_REPORT.md",
+        "docs/engineering/DECISIONS-D1-D10.md"
+      ],
+      "residual_risk": "sem ambientes separados/staging (D6); preview Vercel automático é risco registrado, não staging"
+    },
+    {
+      "id": "M122",
+      "story": "H11",
+      "priority": "P0",
+      "title": "Rollback",
+      "acceptance": "Reverter versão e configuração sem perda indevida, testar compatibilidade de migração e recuperação; release identificável por SHA.",
+      "status": "IMPLEMENTED_UNVERIFIED",
+      "files": [
+        "docs/engineering/RUNBOOK.md"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/engineering/EXECUTION_LOG.md"
+      ],
+      "residual_risk": "rollback não exercitado"
+    }
+  ],
+  "reassessment": {
+    "date": "2026-12-25",
+    "note": "Reavaliação final item a item com evidências locais/CI reportado; nada promovido que dependa de CI novo, browser real, Docker real, modelo real ou decisão D1-D10. Ver FINAL_ENGINEERING_REPORT.md. Correção posterior 2026-12-25: IDs duplicados dos evals corrigidos (EV-CTR), M98 promovido; 32/74/16.",
+    "counts_before": {
+      "VERIFIED_COMPLETE": 13,
+      "IMPLEMENTED_UNVERIFIED": 88,
+      "PENDING": 21
+    },
+    "counts_after": {
+      "VERIFIED_COMPLETE": 32,
+      "IMPLEMENTED_UNVERIFIED": 74,
+      "PENDING": 16
+    }
+  }
+}

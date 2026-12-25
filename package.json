@@ -1,15 +1,48 @@
 {
-  "name": "chat-gemini-txt",
-  "version": "1.0.0",
-  "description": "Chat local simples com Gemini API e contexto em arquivo",
-  "type": "module",
-  "main": "server.js",
-  "scripts": {
-    "dev": "node server.js"
-  },
   "dependencies": {
-    "@google/genai": "latest",
-    "dotenv": "latest",
-    "express": "latest"
+    "@google/genai": "1.52.0",
+    "dompurify": "3.5.2",
+    "dotenv": "17.4.2",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "marked": "18.4.4"
+  },
+  "description": "Chat local simples com Gemini API e contexto em arquivo",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "axe-core": "^4.14.1",
+    "eslint": "10.17.0",
+    "jsdom": "^31.3.0",
+    "prettier": "3.10.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "chat-gemini-txt",
+  "scripts": {
+    "dev": "node server.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "validate:traceability": "node scripts/validate-traceability.mjs",
+    "test:e2e:dom": "node --test tests-dom/*.test.js",
+    "test:a11y": "node --test tests-dom/accessibility.dom.test.js",
+    "test:e2e": "playwright test",
+    "security:sast": "node scripts/security/sast-check.mjs",
+    "security:secret": "node scripts/security/secret-scan.mjs",
+    "security:dast": "node scripts/security/dast-local.mjs",
+    "security:load": "node scripts/security/load-local.mjs",
+    "security:runtime": "node scripts/security/runtime-check.mjs",
+    "sbom": "node scripts/security/generate-sbom.mjs"
+  },
+  "type": "module",
+  "version": "1.1.0",
+  "overrides": {
+    "protobufjs": "^7.6.6",
+    "ws": "^8.23.4"
   }
 }

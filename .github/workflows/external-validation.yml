@@ -1,0 +1,143 @@
+name: External validation D10
+
+on:
+  push:
+    branches:
+      - feat/engineering-roadmap-v2-implementation
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  LLM_PROVIDER: fake
+  ENABLE_REAL_PROVIDERS: 'false'
+  ENABLE_OLLAMA: 'false'
+  MAX_TOKENS_PER_DAY: '0'
+  FALLBACK_PROVIDERS: ''
+  GEMINI_API_KEY: ''
+  OPENAI_API_KEY: ''
+  ANTHROPIC_API_KEY: ''
+
+jobs:
+  browser:
+    name: D10 / Chromium and accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:e2e:dom
+      - run: npm run test:a11y
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  security:
+    name: D10 / Security and load (fake)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm run security:secret
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit
+      - run: npm run security:sast
+      - run: npm run sbom && git diff --exit-code -- docs/engineering/evidence/sbom.cdx.json
+      - run: npm run security:runtime
+      - run: npm run security:dast
+      - run: npm run security:load
+
+  container:
+    name: D10 / Container build and image scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build local image and record IDs
+        run: |
+          docker pull node:22-alpine
+          docker image inspect node:22-alpine --format '{{json .RepoDigests}}'
+          docker build --pull=false -t chat-gemini:d10 .
+          docker image inspect chat-gemini:d10 --format '{{.Id}} {{.Config.User}}'
+          test "$(docker image inspect chat-gemini:d10 --format '{{.Config.User}}')" = node
+      - name: Local isolated container health and fail-closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          output=$(timeout 15 docker run --rm --network none chat-gemini:d10 2>&1)
+          result=$?
+          set -e
+          test "$result" -eq 1
+          echo "$output" | grep -F "HOST fora de loopback exige APP_ACCESS_TOKEN"
+          docker run -d --name d10-app --network none --cap-drop ALL --security-opt no-new-privileges -e HOST=127.0.0.1 -e LLM_PROVIDER=fake -e ENABLE_REAL_PROVIDERS=false -e ENABLE_OLLAMA=false -e MAX_TOKENS_PER_DAY=0 chat-gemini:d10
+          trap 'docker rm -f d10-app >/dev/null 2>&1 || true' EXIT
+          for i in {1..30}; do
+            if docker exec d10-app wget -qO- http://127.0.0.1:3000/health; then
+              docker exec d10-app wget -qO- http://127.0.0.1:3000/ready
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Scan image for high and critical vulnerabilities
+        run: |
+          docker save chat-gemini:d10 -o "$RUNNER_TEMP/chat-gemini-d10.tar"
+          docker pull ghcr.io/aquasecurity/trivy:0.77.0
+          docker image inspect ghcr.io/aquasecurity/trivy:0.77.0 --format '{{json .RepoDigests}}'
+          docker run --rm -v "$RUNNER_TEMP/chat-gemini-d10.tar:/image.tar:ro" ghcr.io/aquasecurity/trivy:0.77.0 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress
+
+  zap:
+    name: D10 / ZAP passive baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Local fake-only passive scan
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/zaproxy/zaproxy:stable
+          docker image inspect ghcr.io/zaproxy/zaproxy:stable --format '{{json .RepoDigests}}'
+          HOST=127.0.0.1 PORT=4174 node server.js > "$RUNNER_TEMP/chat-gemini-d10.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4174/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4174/health >/dev/null
+          # Não ignora regras nem reduz severidade. Guarda o relatório e
+          # aceita apenas duas observações informativas já reproduzidas.
+          zapdir="$RUNNER_TEMP/chat-gemini-zap"
+          mkdir -p "$zapdir"
+          chmod 0777 "$zapdir"
+          set +e
+          docker run --rm --network host -v "$zapdir:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:4174 -m 1 -T 5 -J report.json | tee "$zapdir/baseline.log"
+          result=${PIPESTATUS[0]}
+          set -e
+          if [[ "$result" != 0 && "$result" != 2 ]]; then exit "$result"; fi
+          test -s "$zapdir/report.json"
+          node scripts/security/triage-zap.mjs "$zapdir/report.json" "$zapdir/baseline.log"
