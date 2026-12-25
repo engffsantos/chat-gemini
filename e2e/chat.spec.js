@@ -84,7 +84,13 @@ test("mobile: chat aparece antes da barra lateral", async ({ page }) => {
 
 test("axe-core em navegador real: sem violações WCAG A/AA detectáveis", async ({ page }) => {
   await ask(page, "Qual o preço do Item A?", "10 unidades");
-  await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+  // The app must keep blocking page-injected inline scripts under its CSP.
+  await expect(page.addScriptTag({ content: "window.__d10InlineProbe = true" })).rejects.toThrow(
+    /Content Security Policy/i,
+  );
+  expect(await page.evaluate(() => window.__d10InlineProbe)).toBeUndefined();
+  // Evaluate the local axe bundle via the test driver only; no app CSP changes.
+  await page.evaluate(fs.readFileSync("node_modules/axe-core/axe.min.js", "utf8"));
   const violations = await page.evaluate(async () => {
     const results = await window.axe.run(document, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
